@@ -477,6 +477,8 @@ const db=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,auto
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const year=new Date().getFullYear();
+// birth_date não é legível pela API: pedir sempre colunas explícitas.
+const PLAYER_COLUMNS='id,team_id,season_id,full_name,shirt_number,position,member_type,photo_url,bio,active,sort_order,created_at,updated_at';
 let adminMembers=[], adminDues=[], adminPayments=[], adminRegularizations=[], selectedMember=null, masterTeamId=null, publicSeasons=[], publicPlayers=[], publicSeasonPhotos=[], publicMasterGames=[], publicMasterStandings=[], adminSeasons=[], adminPlayers=[], selectedSeasonAdmin=null;
 
 function msg(el,text,type='notice'){if(!el)return;el.innerHTML=text?`<div class="${type}">${esc(text)}</div>`:''}
@@ -486,7 +488,7 @@ async function loadPublic(){
  const eventImg=$('#eventHomeImage');if(eventImg){const er=await db.from('site_settings').select('value').eq('key','home_event_image').maybeSingle();if(er.data?.value){eventImg.src=er.data.value}else{eventImg.removeAttribute('src');eventImg.alt='Evento em atualização'}}
  const [t,p,g,se,sp,fi,mg,st]=await Promise.all([
   db.from('teams').select('id,slug'),
-  db.from('players').select('*').eq('active',true).order('sort_order'),
+  db.from('players').select(PLAYER_COLUMNS).eq('active',true).order('sort_order'),
   db.from('games').select('*').gte('game_date',new Date().toISOString()).neq('opponent','Destaque livre').order('game_date',{ascending:true}).limit(8),
   db.from('seasons').select('*').eq('visible',true).order('sort_order').order('start_year',{ascending:false}),
   db.from('season_photos').select('*').eq('visible',true).order('sort_order'),
@@ -550,8 +552,7 @@ function rosterGroup(x){
  return 'Outros';
 }
 function playerCard(x){
- const age=x.birth_date?Math.max(0,new Date().getFullYear()-new Date(x.birth_date).getFullYear()-((new Date().getMonth()<new Date(x.birth_date).getMonth()||(new Date().getMonth()===new Date(x.birth_date).getMonth()&&new Date().getDate()<new Date(x.birth_date).getDate()))?1:0)):null;
- return `<div class="player-card">${x.photo_url?`<img class="player-photo" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.full_name)}">`:'<div class="player-photo-placeholder">👤</div>'}<div><h4>${esc(x.full_name)}</h4><div class="muted">${esc(x.position||((x.member_type||'player')==='staff'?'Staff':'Jogador'))}${x.shirt_number?` · Nº ${x.shirt_number}`:''}${age!==null?` · ${age} anos`:''}</div></div></div>`;
+ return `<div class="player-card">${x.photo_url?`<img class="player-photo" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.full_name)}">`:'<div class="player-photo-placeholder">👤</div>'}<div><h4>${esc(x.full_name)}</h4><div class="muted">${esc(x.position||((x.member_type||'player')==='staff'?'Staff':'Jogador'))}${x.shirt_number?` · Nº ${x.shirt_number}`:''}</div></div></div>`;
 }
 function mastersCalendarHtml(season){
  if(String(season.label).replace(/\s/g,'')!=='26/27')return '';
@@ -645,7 +646,7 @@ $('#memberSelfPhotoButton').onclick=async()=>{const form=$('#memberSelfEdit'),id
 
 async function loadAdmin(keepSelectedId=null){
  $('#adminAuth').classList.add('hidden');$('#adminPanel').classList.remove('hidden');
- const [m,d,pay,s,b,se,pl,ga,fi,ch,er,apps,games]=await Promise.all([db.from('members').select('*').order('member_number'),db.from('dues').select('*'),db.from('membership_payments').select('*').order('coverage_end',{ascending:false}),db.rpc('admin_member_stats',{target_year:year}),db.rpc('admin_upcoming_birthdays',{days_ahead:30}),db.from('seasons').select('*').order('sort_order').order('start_year',{ascending:false}),db.from('players').select('*').order('sort_order').order('full_name'),db.from('gallery_items').select('*').order('created_at',{ascending:false}),db.from('fishing_content').select('*').order('sort_order').order('created_at',{ascending:false}),db.from('club_history').select('*').eq('id','main').maybeSingle(),db.from('member_email_update_requests').select('*').eq('status','pending').order('created_at',{ascending:true}),db.from('membership_applications').select('*').eq('status','pending').order('created_at',{ascending:true}),db.from('games').select('*').order('game_date',{ascending:true})]);
+ const [m,d,pay,s,b,se,pl,ga,fi,ch,er,apps,games]=await Promise.all([db.from('members').select('*').order('member_number'),db.from('dues').select('*'),db.from('membership_payments').select('*').order('coverage_end',{ascending:false}),db.rpc('admin_member_stats',{target_year:year}),db.rpc('admin_upcoming_birthdays',{days_ahead:30}),db.from('seasons').select('*').order('sort_order').order('start_year',{ascending:false}),db.from('players').select(PLAYER_COLUMNS).order('sort_order').order('full_name'),db.from('gallery_items').select('*').order('created_at',{ascending:false}),db.from('fishing_content').select('*').order('sort_order').order('created_at',{ascending:false}),db.from('club_history').select('*').eq('id','main').maybeSingle(),db.from('member_email_update_requests').select('*').eq('status','pending').order('created_at',{ascending:true}),db.from('membership_applications').select('*').eq('status','pending').order('created_at',{ascending:true}),db.from('games').select('*').order('game_date',{ascending:true})]);
  const reg=await db.from('membership_regularizations').select('id,member_id,paid_through_year,reason,created_at').order('id',{ascending:false});
  if(reg.error){console.error('Falha ao carregar regularizações',reg.error);alert('Não foi possível carregar as correções de quotas. Verifica a migração antes de editar.');return}
  adminRegularizations=reg.data||[];
@@ -674,7 +675,7 @@ function renderAdminGames(items){
  $$('.game-filter').forEach(b=>{b.classList.toggle('active',b.dataset.gameFilter===adminGameFilter);b.classList.toggle('secondary',b.dataset.gameFilter===adminGameFilter);b.classList.toggle('ghost',b.dataset.gameFilter!==adminGameFilter);b.onclick=()=>{adminGameFilter=b.dataset.gameFilter;adminGameShowAll=false;renderAdminGames(items)}});
  $('#toggleAdminGames')&&($('#toggleAdminGames').onclick=()=>{adminGameShowAll=!adminGameShowAll;renderAdminGames(items)});
  $$('.game-edit').forEach(b=>b.onclick=()=>document.querySelector('[data-editor="'+b.dataset.id+'"]').classList.toggle('hidden'));
- $$('.game-save').forEach(b=>b.onclick=async()=>{const e=document.querySelector('[data-editor="'+b.dataset.id+'"]'),val=s=>e.querySelector(s).value;const patch={game_date:new Date(val('.ge-date')).toISOString(),competition:val('.ge-comp'),competition_stage:val('.ge-stage').trim()||null,goals_for:val('.ge-gf')===''?null:Number(val('.ge-gf')),goals_against:val('.ge-ga')===''?null:Number(val('.ge-ga')),time_confirmed:e.querySelector('.ge-confirmed').checked};if(patch.goals_for!==null&&patch.goals_against!==null){patch.last_checked_at=new Date().toISOString();patch.verification_note='Resultado registado manualmente pelo clube'}const clubConfirmed=e.querySelector('.ge-club-confirmed').checked;if(clubConfirmed){patch.manually_confirmed_at=x.manually_confirmed_at||new Date().toISOString();patch.last_checked_at=new Date().toISOString();patch.verification_note='Confirmado manualmente pelo clube';patch.time_confirmed=true}else if(x.manually_confirmed_at){patch.manually_confirmed_at=null;patch.verification_note=null}b.disabled=true;const r=await db.from('games').update(patch).eq('id',b.dataset.id);b.disabled=false;if(r.error){alert(r.error.message);return}await loadPublic();await loadAdmin()});
+ $$('.game-save').forEach(b=>b.onclick=async()=>{const x=items.find(g=>g.id===b.dataset.id),e=document.querySelector('[data-editor="'+b.dataset.id+'"]'),val=s=>e.querySelector(s).value;const patch={game_date:new Date(val('.ge-date')).toISOString(),competition:val('.ge-comp'),competition_stage:val('.ge-stage').trim()||null,goals_for:val('.ge-gf')===''?null:Number(val('.ge-gf')),goals_against:val('.ge-ga')===''?null:Number(val('.ge-ga')),time_confirmed:e.querySelector('.ge-confirmed').checked};if(patch.goals_for!==null&&patch.goals_against!==null){patch.last_checked_at=new Date().toISOString();patch.verification_note='Resultado registado manualmente pelo clube'}const clubConfirmed=e.querySelector('.ge-club-confirmed').checked;if(clubConfirmed){patch.manually_confirmed_at=x.manually_confirmed_at||new Date().toISOString();patch.last_checked_at=new Date().toISOString();patch.verification_note='Confirmado manualmente pelo clube';patch.time_confirmed=true}else if(x.manually_confirmed_at){patch.manually_confirmed_at=null;patch.verification_note=null}b.disabled=true;const r=await db.from('games').update(patch).eq('id',b.dataset.id);b.disabled=false;if(r.error){alert(r.error.message);return}await loadPublic();await loadAdmin()});
 }
 
 function renderQuotaGenderQuick(){

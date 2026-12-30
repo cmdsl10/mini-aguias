@@ -49,10 +49,11 @@ async function saveGame(confirmed,previous){
  const start = html.indexOf("$$('.game-save')"), line = html.slice(start,html.indexOf('\n',start));
  const values = {'.ge-date':'2027-01-16T19:15','.ge-comp':'Campeonato','.ge-stage':'','.ge-gf':'2','.ge-ga':'1'};
  const editor = {querySelector:s=>({value:values[s],checked:s==='.ge-club-confirmed'?confirmed:true})};
- const button = {dataset:{id:'g'}}; let saved;
+ const button = {dataset:{id:'g'}}; let saved; const avisos=[];
  const db = {from:()=>({update:v=>({eq:async()=>{saved=v;return {};}})})};
- new Function('$$','document','db','items','loadPublic','loadAdmin','alert',line)(()=>[button],{querySelector:()=>editor},db,[{id:'g',manually_confirmed_at:previous}],async()=>{},async()=>{},assert.fail);
+ new Function('$$','document','db','items','loadPublic','loadAdmin','alert',line)(()=>[button],{querySelector:()=>editor},db,[{id:'g',manually_confirmed_at:previous}],async()=>{},async()=>{},m=>avisos.push(m));
  await button.onclick();
+ assert.deepEqual(avisos,['Jogo guardado.']);
  return saved;
 }
 

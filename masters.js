@@ -281,30 +281,50 @@
     }
     const foot = el('section', '', 'masters-photo-card panel');
     foot.append(el('h3', 'Pé de Chumbo'));
-    const latestFoot = [...s.trainings].filter(t => t.status !== 'cancelled' && t.lead_foot_image_path).sort((a,b)=>b.training_date.localeCompare(a.training_date))[0];
     const footFrame = el('div', '', 'masters-photo-frame');
-    if (latestFoot?.lead_foot_image_path) renderImage(latestFoot.lead_foot_image_path, footFrame, generation);
-    else footFrame.append(el('span', 'Sem fotografia disponível'));
-    foot.append(footFrame);
-    if (latestFoot) foot.append(el('p', `${date(latestFoot.training_date)} · ${leadFootNames(latestFoot,s.players)}`, 'muted'));
+    const footCaption = el('p','','muted');
+    foot.append(footFrame,footCaption);
     const trainingPhoto = el('section', '', 'masters-photo-card panel');
     trainingPhoto.append(el('h3', 'Fotografia do treino'));
     const trainingFrame = el('div', '', 'masters-photo-frame');
-    const latestTrainingPhoto = [...s.trainings].filter(t=>t.training_image_path).sort((a,b)=>b.training_date.localeCompare(a.training_date))[0];
-    if (latestTrainingPhoto) renderImage(latestTrainingPhoto.training_image_path, trainingFrame, generation);
-    else trainingFrame.append(el('span', 'Sem fotografia do treino'));
-    trainingPhoto.append(trainingFrame);
-    if (latestTrainingPhoto) trainingPhoto.append(el('p', date(latestTrainingPhoto.training_date), 'muted'));
+    const trainingCaption = el('p','','muted');
+    trainingPhoto.append(trainingFrame,trainingCaption);
+    let selectedPhotoTraining = null;
+    let photoRevision = 0;
+    let footEdit, trainingEdit;
+    function putSidePhoto(frame,caption,t,kind,revision) {
+      // Release the previous slot's object URL and invalidate in-flight requests.
+      for (const img of frame.querySelectorAll('img')) {
+        URL.revokeObjectURL(img.src);
+        imageUrls = imageUrls.filter(url=>url!==img.src);
+      }
+      frame.replaceChildren();
+      const path = kind==='foot' ? t?.lead_foot_image_path : t?.training_image_path;
+      const names = kind==='foot' && t ? leadFootNames(t,s.players) : '';
+      caption.textContent = t ? date(t.training_date)+(names ? ' · '+names : '') : '';
+      if (path) renderImage(path,frame,generation,kind==='foot'?'Pé de Chumbo':'Fotografia do treino',()=>revision===photoRevision);
+      else frame.append(el('span', t ? 'Sem fotografia neste treino' : 'Sem fotografia disponível'));
+    }
+    function syncSidePhotos(t) {
+      if (selectedPhotoTraining?.id===t?.id && photoRevision) return;
+      selectedPhotoTraining=t;
+      const revision=++photoRevision;
+      putSidePhoto(footFrame,footCaption,t,'foot',revision);
+      putSidePhoto(trainingFrame,trainingCaption,t,'training',revision);
+      if(footEdit)footEdit.disabled=!t;
+      if(trainingEdit)trainingEdit.disabled=!t;
+    }
     if (s.admin) {
-      const chooseTraining = (kind) => {
-        const trainings = [...s.trainings].filter(t=>t.status!=='cancelled').sort((a,b)=>b.training_date.localeCompare(a.training_date));
-        if (!trainings.length) { status('Ainda não existem treinos para associar fotografias.',true); return; }
-        const editor = showEditor(kind==='foot'?'Alterar fotografia Pé de Chumbo':'Alterar fotografia do treino');
-        const trainingSelect = select('Treino',trainings.map(t=>[t.id,date(t.training_date)]),trainings[0].id,editor);
-        editor.append(button('Continuar',()=>{const training=trainings.find(t=>t.id===trainingSelect.value);q('#mastersEditor').close();if(kind==='foot')footPhotoEditor(training);else trainingEditor(training);}));
-      };
-      foot.append(button('Alterar Pé de Chumbo',()=>chooseTraining('foot')));
-      trainingPhoto.append(button('Alterar foto do treino',()=>chooseTraining('training')));
+      footEdit=button('Alterar Pé de Chumbo',()=>{if(selectedPhotoTraining)footPhotoEditor(selectedPhotoTraining);});
+      trainingEdit=button('Alterar foto do treino',()=>{if(selectedPhotoTraining)trainingEditor(selectedPhotoTraining);});
+      footEdit.disabled=trainingEdit.disabled=true;
+      foot.append(footEdit);trainingPhoto.append(trainingEdit);
+    } else {
+      // Players without the admin date selector retain the latest-photo overview.
+      const recent=[...s.trainings].filter(t=>t.status!=='cancelled').sort((a,b)=>b.training_date.localeCompare(a.training_date));
+      const revision=++photoRevision;
+      putSidePhoto(footFrame,footCaption,recent.find(t=>t.lead_foot_image_path),'foot',revision);
+      putSidePhoto(trainingFrame,trainingCaption,recent.find(t=>t.training_image_path),'training',revision);
     }
     if(s.admin){
       const emailPanel=el('section','','masters-email-panel');
@@ -509,7 +529,7 @@
         let draft=restoreDraft(initialTraining),eligible=[];
         function move(step){const index=available.findIndex(t=>t.id===dateSelect.value);const target=available[index+step];if(target){dateSelect.value=target.id;rememberTraining();draft=restoreDraft(target);saveFeedback.textContent='';paint();}}
         function paint(){
-          const t=available.find(t=>t.id===dateSelect.value);list.replaceChildren();
+          const t=available.find(t=>t.id===dateSelect.value);syncSidePhotos(t);list.replaceChildren();
           eligible=orderedPlayers.filter(p=>p.active!==false&&p.sports_role==='player'&&p.attendance_eligible===true&&enrolled(p,t));
           let yes=0,no=0,missing=0,group='';
           for(const p of eligible){
@@ -561,7 +581,7 @@
         }
         dateSelect.addEventListener('change',()=>{rememberTraining();draft=restoreDraft(available.find(t=>t.id===dateSelect.value));saveFeedback.textContent='';paint();});
         paint();
-      } else quick.append(el('p','Ainda não existem treinos para marcar.'));
+      } else {syncSidePhotos(null);quick.append(el('p','Ainda não existem treinos para marcar.'));}
       dashboardMain.append(quick);
     }
     function refreshGrid(training){
@@ -719,12 +739,12 @@
       detail.append(el('pre', JSON.stringify(a.details, null, 2))); detail.style.overflow = 'auto'; detail.className = 'masters-audit-entry'; auditDetails.append(detail);
     }
   }
-  async function renderImage(path, card, token) {
+  async function renderImage(path, card, token, alt='Caricatura Pé de Chumbo carregada pela direção', isCurrent=()=>true) {
     try {
       const blob = checked(await db.storage.from('masters-lead-foot').download(path));
-      if (token !== generation) return;
-      const url = URL.createObjectURL(blob); imageUrls.push(url); const img = el('img'); img.src = url; img.alt = 'Caricatura Pé de Chumbo carregada pela direção'; card.append(img);
-    } catch { if (token === generation) card.append(el('p', 'Não foi possível carregar o JPG.')); }
+      if (token !== generation || !isCurrent()) return;
+      const url = URL.createObjectURL(blob); imageUrls.push(url); const img = el('img'); img.src = url; img.alt = alt; card.append(img);
+    } catch { if (token === generation && isCurrent()) card.append(el('p', 'Não foi possível carregar o JPG.')); }
   }
   function select(label, options, value, parent) {
     const wrap = el('label', label), input = el('select'); input.setAttribute('aria-label', label);

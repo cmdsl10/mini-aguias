@@ -163,7 +163,7 @@
     <p>Quartas-feiras desde 21/10/2026. Cada falta marcada: 1 € de dívida, mesmo com treino aberto.</p>
     <p id="mastersStatus" role="status" aria-live="polite"></p>
     <form id="mastersLogin" class="masters-toolbar"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Palavra-passe<input name="password" type="password" autocomplete="current-password" required></label><button class="btn primary">Entrar</button><button type="button" id="mastersPassword" class="btn ghost">Definir ou recuperar palavra-passe</button><a href="#area-socio" class="btn ghost">Criar conta</a></form>
-    <p id="mastersLoginHelp" class="muted">Se já tens conta de sócio, usa o mesmo email e a mesma palavra-passe.</p>
+    <p id="mastersLoginHelp" class="muted">Não precisas de ser sócio. Se também fores e já tiveres conta, usa o mesmo email e a mesma palavra-passe.</p>
     <div id="mastersSession" hidden class="masters-toolbar"><button id="mastersRefresh" type="button" class="btn secondary">Atualizar</button><button id="mastersLogout" type="button" class="btn ghost">Terminar sessão</button></div>
     <div id="mastersData" hidden></div><dialog id="mastersEditor"><form method="dialog"><button aria-label="Fechar" class="btn ghost">Fechar</button></form><div id="mastersEditorBody"></div></dialog></div>`;
   function status(text, error = false) { q('#mastersStatus').textContent = text; q('#mastersStatus').className = error ? 'masters-error' : ''; }
@@ -332,7 +332,7 @@
     if(s.admin){
       const emailPanel=el('section','','masters-email-panel');
       emailPanel.append(el('h3','Emails e acessos dos Masters'));
-      emailPanel.append(el('p','Guarda o email de cada atleta. Quem já tem conta de sócio entra logo com a mesma palavra-passe; aos outros, envia o convite. «Copiar instruções» prepara a mensagem para o WhatsApp.','muted'));
+      emailPanel.append(el('p','Guarda o email de cada atleta, seja ou não sócio. Quem já tem conta no site entra com a mesma palavra-passe; aos outros, envia o convite. «Copiar instruções» prepara a mensagem para o WhatsApp.','muted'));
       const emailList=el('div','','masters-email-list');
       emailPanel.append(emailList);
       const states={sem_conta:'Sem conta: envia o convite.',por_confirmar:'Convite por aceitar. Podes reenviar.',ativo:'Conta ativa: já pode entrar.'};
@@ -368,7 +368,7 @@
             })));
             row.append(button('Copiar instruções',()=>run(async()=>{
               unsaved();
-              const how=access?.state==='ativo'?'Entra com a tua palavra-passe (é a mesma da conta de sócio). Se não te lembras, carrega em «Definir ou recuperar palavra-passe».':access?.state==='por_confirmar'?'Carrega em «Definir ou recuperar palavra-passe» e abre o email que vais receber.':'Carrega em «Criar conta», escolhe uma palavra-passe e confirma no email que vais receber.';
+              const how=access?.state==='ativo'?'Entra com a tua palavra-passe. Se não te lembras, carrega em «Definir ou recuperar palavra-passe».':access?.state==='por_confirmar'?'Carrega em «Definir ou recuperar palavra-passe» e abre o email que vais receber.':'Carrega em «Criar conta», escolhe uma palavra-passe e confirma no email que vais receber.';
               await copyText(`Olá ${p.display_name}! Para entrares na área Masters dos Mini-Águias:\n1. Abre https://mini-aguias.vercel.app/#masters-private\n2. Usa este email: ${saved}\n3. ${how}`);
               for(const b of row.querySelectorAll('button'))b.disabled=false;
               feedback.textContent='Instruções copiadas. Podes colá-las no WhatsApp.';

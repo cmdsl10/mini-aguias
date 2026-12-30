@@ -83,7 +83,8 @@ window.supabase={createClient:(u,k,o)=>{S.detect=o.auth.detectSessionInUrl;
  assert.equal(await p.getByRole('button',{name:'Reenviar convite'}).count(),1); assert.equal(await p.getByRole('button',{name:'Copiar instruções',exact:true}).count(),2);
  await p.evaluate(()=>{navigator.clipboard.writeText=async t=>{window.copied=t;};});
  await p.getByRole('button',{name:'Copiar instruções',exact:true}).first().click(); await sees(p,'Instruções copiadas');
- assert.match(await p.evaluate(()=>window.copied),/#masters-private[\s\S]*rui@x\.t[\s\S]*mesma da conta de sócio/);
+ assert.match(await p.evaluate(()=>window.copied),/#masters-private[\s\S]*rui@x\.t[\s\S]*Entra com a tua palavra-passe/);
+ assert.doesNotMatch(await p.evaluate(()=>window.copied),/sócio/i);
  await p.getByRole('button',{name:'Reenviar convite'}).click(); await sees(p,'Convite enviado para teste.');
  assert.deepEqual(await p.evaluate(()=>S.calls.find(c=>c[0]==='invite-masters-player')[1].body),{player_id:'p2'}); if(process.env.SHOT)await p.locator('.masters-email-panel').screenshot({path:process.env.SHOT}); await done(p);
 

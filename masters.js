@@ -20,7 +20,8 @@
     'Reopen the training before marking pending':'Reabre o treino antes de voltar a marcar uma presença como pendente.',
     'Absence over-allocation':'Esta falta já recebeu esse valor. Atualiza os dados antes de continuar.',
     'Payment over-allocation':'O valor alocado excede o pagamento recebido.',
-    'Invalid login credentials':'Email ou palavra-passe incorretos.'
+    'Invalid login credentials':'Email ou palavra-passe incorretos. Se é a primeira vez, usa «Criar conta».',
+    'Email not confirmed':'O email ainda não foi confirmado. Carrega em «Definir ou recuperar palavra-passe» para receberes um link novo.'
   };
   const el = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (label, run) => { const n = el('button', label, 'btn secondary'); n.type = 'button'; n.onclick = () => action(run); return n; };
@@ -161,7 +162,8 @@
   panel.innerHTML = `<div class="wrap"><div class="ey">Época 2026/27 · Área privada</div><h2>Masters — Treinos</h2>
     <p>Quartas-feiras desde 21/10/2026. Cada falta marcada: 1 € de dívida, mesmo com treino aberto.</p>
     <p id="mastersStatus" role="status" aria-live="polite"></p>
-    <form id="mastersLogin" class="masters-toolbar"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Palavra-passe<input name="password" type="password" autocomplete="current-password" required></label><button class="btn primary">Entrar</button><a href="#area-socio">Recuperar palavra-passe</a></form>
+    <form id="mastersLogin" class="masters-toolbar"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Palavra-passe<input name="password" type="password" autocomplete="current-password" required></label><button class="btn primary">Entrar</button><button type="button" id="mastersPassword" class="btn ghost">Definir ou recuperar palavra-passe</button><a href="#area-socio" class="btn ghost">Criar conta</a></form>
+    <p id="mastersLoginHelp" class="muted">Se já tens conta de sócio, usa o mesmo email e a mesma palavra-passe.</p>
     <div id="mastersSession" hidden class="masters-toolbar"><button id="mastersRefresh" type="button" class="btn secondary">Atualizar</button><button id="mastersLogout" type="button" class="btn ghost">Terminar sessão</button></div>
     <div id="mastersData" hidden></div><dialog id="mastersEditor"><form method="dialog"><button aria-label="Fechar" class="btn ghost">Fechar</button></form><div id="mastersEditorBody"></div></dialog></div>`;
   function status(text, error = false) { q('#mastersStatus').textContent = text; q('#mastersStatus').className = error ? 'masters-error' : ''; }
@@ -198,12 +200,13 @@
     const auth = await db.auth.getUser();
     const user = auth.error?.name === 'AuthSessionMissingError' ? null : checked(auth)?.user;
     if (token !== generation) return;
-    q('#mastersLogin').hidden = !!user; q('#mastersSession').hidden = !user;
+    q('#mastersLogin').hidden = q('#mastersLoginHelp').hidden = !!user; q('#mastersSession').hidden = !user;
     if (!user) { status('Entra com a conta autorizada pela direção.'); return; }
+    const admin = user.app_metadata?.role === 'admin' && !user.is_anonymous;
+    if (!admin) await db.rpc('claim_my_masters_access');
     const players = await all('masters_players', 'id');
     if (token !== generation) return;
-    const admin = user.app_metadata?.role === 'admin' && !user.is_anonymous;
-    if (!admin && !players.some(p => p.active && p.auth_user_id === user.id)) { status('Esta conta não tem acesso à área Masters.', true); return; }
+    if (!admin && !players.some(p => p.active && p.auth_user_id === user.id)) { status(`O email ${user.email||''} não está registado como atleta. Pede à direção para o guardar na área Masters.`, true); return; }
     const [trainings, attendance, staffAttendance, payments, allocations, audit, archiveExtras] = await Promise.all([
       all('masters_trainings', 'training_date'), all('masters_attendance', 'training_id'), all('masters_staff_attendance', 'training_id'),
       all('masters_payments', 'id'), all('masters_payment_allocations', 'payment_id'),
@@ -329,64 +332,49 @@
     if(s.admin){
       const emailPanel=el('section','','masters-email-panel');
       emailPanel.append(el('h3','Emails e acessos dos Masters'));
-      emailPanel.append(el('p','Guarda o email de cada jogador. Se já tiver conta de Sócio, usa «Associar conta existente» sem criar outro login; caso contrário, usa «Enviar convite». As permissões das duas áreas continuam independentes.','muted'));
+      emailPanel.append(el('p','Guarda o email de cada atleta. Quem já tem conta de sócio entra logo com a mesma palavra-passe; aos outros, envia o convite. «Copiar instruções» prepara a mensagem para o WhatsApp.','muted'));
       const emailList=el('div','','masters-email-list');
       emailPanel.append(emailList);
+      const states={sem_conta:'Sem conta: envia o convite.',por_confirmar:'Convite por aceitar. Podes reenviar.',ativo:'Conta ativa: já pode entrar.'};
       const renderEmails=async()=>{
-        const response=await db.from('masters_player_emails').select('player_id,email');
-        if(response.error){emailList.replaceChildren(el('p','Não foi possível carregar os emails: '+response.error.message));return;}
-        const byPlayer=new Map((response.data||[]).map(row=>[row.player_id,row.email]));
+        const [emails,access]=await Promise.all([db.from('masters_player_emails').select('player_id,email'),db.rpc('masters_access_status')]);
+        const failed=emails.error||access.error;
+        if(failed){emailList.replaceChildren(el('p','Não foi possível carregar os acessos: '+failed.message));return;}
+        const byPlayer=new Map((emails.data||[]).map(row=>[row.player_id,row.email]));
+        const byStatus=new Map((access.data||[]).map(row=>[row.player_id,row]));
         emailList.replaceChildren();
         for(const p of [...s.players].sort((a,b)=>a.display_name.localeCompare(b.display_name,'pt'))){
-          const row=el('div','','masters-email-row');
-          const label=el('label',p.display_name);
-          const input=document.createElement('input');input.type='email';input.autocomplete='off';input.maxLength=254;input.placeholder='email@exemplo.pt';input.value=byPlayer.get(p.id)||'';
-          const save=button('Guardar email',async()=>{
-            if(!input.reportValidity())return;
+          const row=el('div','','masters-email-row'),label=el('label',p.display_name),feedback=el('small','','muted');
+          const saved=byPlayer.get(p.id)||'',access=byStatus.get(p.id);
+          const input=document.createElement('input');input.type='email';input.autocomplete='off';input.maxLength=254;input.placeholder='email@exemplo.pt';input.value=saved;input.setAttribute('aria-label','Email de '+p.display_name);
+          feedback.textContent=!saved?'Sem email registado.':states[access?.state]+(access?.state==='ativo'&&access.last_sign_in_at?' Última entrada: '+new Date(access.last_sign_in_at).toLocaleDateString('pt-PT')+'.':'');
+          const run=async(work)=>{for(const b of row.querySelectorAll('button'))b.disabled=true;try{await work();}catch(error){feedback.textContent='Erro: '+error.message;for(const b of row.querySelectorAll('button'))b.disabled=false;}};
+          const save=button('Guardar email',()=>run(async()=>{
             const email=input.value.trim().toLowerCase();
-            save.disabled=true;
-            try{
-              const result=email?await db.from('masters_player_emails').upsert({player_id:p.id,email},{onConflict:'player_id'}):await db.from('masters_player_emails').delete().eq('player_id',p.id);
-              checked(result);
-              feedback.textContent=email?'Email guardado. Podes enviar o convite.':'Email removido.';
-              byPlayer.set(p.id,email);invite.disabled=!email||!!p.auth_user_id;linkExisting.disabled=!email||!!p.auth_user_id;
-            }catch(error){feedback.textContent='Erro: '+error.message;}
-            finally{save.disabled=false;}
-          });
-          const invite=button('Enviar convite',async()=>{
-            const email=input.value.trim().toLowerCase();
-            if(!email||!input.reportValidity()){feedback.textContent='Indica um email válido e guarda-o primeiro.';return;}
-            if(email!==byPlayer.get(p.id)){feedback.textContent='Guarda primeiro o email alterado.';return;}
-            if(!window.confirm('Enviar convite de acesso aos Masters para '+p.display_name+' ('+email+')?'))return;
-            invite.disabled=true;feedback.textContent='A enviar convite…';
-            try{
+            if(!input.checkValidity())throw Error('Indica um email válido.');
+            checked(email?await db.from('masters_player_emails').upsert({player_id:p.id,email},{onConflict:'player_id'}):await db.from('masters_player_emails').delete().eq('player_id',p.id));
+            await renderEmails();
+          }));
+          row.append(label,input,save);
+          if(saved){
+            const unsaved=()=>{if(input.value.trim().toLowerCase()!==saved)throw Error('Guarda primeiro o email alterado.');};
+            if(access?.state!=='ativo')row.append(button(access?.state==='por_confirmar'?'Reenviar convite':'Enviar convite',()=>run(async()=>{
+              unsaved();
+              if(!window.confirm('Enviar convite de acesso aos Masters para '+p.display_name+' ('+saved+')?')){await renderEmails();return;}
+              feedback.textContent='A enviar convite…';
               const result=await db.functions.invoke('invite-masters-player',{body:{player_id:p.id}});
-              if(result.error){let detail=result.data?.error; if(!detail&&result.error.context?.json){try{const body=await result.error.context.json();detail=body?.error||body?.message;}catch(_){/* Response may not contain JSON. */}} throw new Error(detail||result.error.message);}
-              if(!result.data?.ok)throw new Error(result.data?.error||'Envio não confirmado.');
-              feedback.textContent=result.data.message||'Convite enviado.';
-              invite.disabled=true;
-            }catch(error){feedback.textContent='Erro: '+error.message;invite.disabled=false;}
-          });
-          const linkExisting=button('Associar conta existente',async()=>{
-            const email=input.value.trim().toLowerCase();
-            if(!email||!input.reportValidity()){feedback.textContent='Indica um email válido e guarda-o primeiro.';return;}
-            if(email!==byPlayer.get(p.id)){feedback.textContent='Guarda primeiro o email alterado.';return;}
-            if(!window.confirm('Associar a conta já existente '+email+' ao jogador '+p.display_name+'? O acesso de Sócio mantém-se; Masters será apenas de consulta.'))return;
-            linkExisting.disabled=true;invite.disabled=true;feedback.textContent='A verificar conta existente…';
-            try{
-              const result=await db.functions.invoke('invite-masters-player',{body:{player_id:p.id,action:'link_existing'}});
-              if(result.error){let detail=result.data?.error;if(!detail&&result.error.context?.json){try{const body=await result.error.context.json();detail=body?.error||body?.message;}catch(_){/* Resposta sem JSON. */}}throw new Error(detail||result.error.message);}
-              if(!result.data?.ok)throw new Error(result.data?.error||'Associação não confirmada.');
-              feedback.textContent=result.data.message||'Conta associada.';
-              p.auth_user_id=true;
-              invite.textContent='Conta associada';
-            }catch(error){feedback.textContent='Erro: '+error.message;linkExisting.disabled=false;invite.disabled=false;}
-          });
-          linkExisting.disabled=!!p.auth_user_id||!byPlayer.get(p.id);
-          invite.disabled=!!p.auth_user_id||!byPlayer.get(p.id);
-          if(p.auth_user_id)invite.textContent='Conta associada';
-          const feedback=el('small',p.auth_user_id?'Conta já associada.':'','muted');
-          row.append(label,input,save,invite,linkExisting,feedback);emailList.append(row);
+              if(result.error){let detail;try{detail=(await result.error.context.json()).error;}catch(_){/* Resposta sem JSON. */}throw Error(detail||result.error.message);}
+              await renderEmails();status(result.data.message);
+            })));
+            row.append(button('Copiar instruções',()=>run(async()=>{
+              unsaved();
+              const how=access?.state==='ativo'?'Entra com a tua palavra-passe (é a mesma da conta de sócio). Se não te lembras, carrega em «Definir ou recuperar palavra-passe».':access?.state==='por_confirmar'?'Carrega em «Definir ou recuperar palavra-passe» e abre o email que vais receber.':'Carrega em «Criar conta», escolhe uma palavra-passe e confirma no email que vais receber.';
+              await copyText(`Olá ${p.display_name}! Para entrares na área Masters dos Mini-Águias:\n1. Abre https://mini-aguias.vercel.app/#masters-private\n2. Usa este email: ${saved}\n3. ${how}`);
+              for(const b of row.querySelectorAll('button'))b.disabled=false;
+              feedback.textContent='Instruções copiadas. Podes colá-las no WhatsApp.';
+            })));
+          }
+          row.append(feedback);emailList.append(row);
         }
       };
       playerSection.append(emailPanel);
@@ -945,12 +933,17 @@
   }
   q('#mastersLogin').onsubmit = e => { e.preventDefault(); action(async () => {
     const f = new FormData(e.target); checked(await db.auth.signInWithPassword({email:f.get('email'), password:f.get('password')}));
-    e.target.reset(); await load();
+    e.target.reset(); await load(); window.routeSession?.().catch(console.error); // mesma sessão na Área de Sócio
   }); };
-  q('#mastersLogout').onclick = () => action(async () => { clear(); checked(await db.auth.signOut()); await load(); });
+  q('#mastersPassword').onclick = () => action(async () => {
+    const email = q('#mastersLogin').elements.email;
+    if (!email.reportValidity()) return;
+    const r = await sendPasswordLink(email.value.trim()); status(r.text, r.error);
+  });
+  q('#mastersLogout').onclick = () => action(async () => { clear(); checked(await db.auth.signOut()); if (window.routeSession) location.reload(); else await load(); });
   q('#mastersRefresh').onclick = () => action(load);
   db.auth.onAuthStateChange((event) => {
-    clear(); q('#mastersSession').hidden = true; q('#mastersLogin').hidden = false;
+    clear(); q('#mastersSession').hidden = true; q('#mastersLogin').hidden = q('#mastersLoginHelp').hidden = false;
     if (location.hash === '#masters-private') setTimeout(requestLoad, 0);
   });
   window.addEventListener('hashchange', () => {

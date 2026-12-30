@@ -21,7 +21,7 @@
     'Absence over-allocation':'Esta falta já recebeu esse valor. Atualiza os dados antes de continuar.',
     'Payment over-allocation':'O valor alocado excede o pagamento recebido.',
     'Invalid login credentials':'Email ou palavra-passe incorretos. Se é a primeira vez, usa «Criar conta».',
-    'Email not confirmed':'O email ainda não foi confirmado. Carrega em «Definir ou recuperar palavra-passe» para receberes um link novo.'
+    'Email not confirmed':'A tua conta ainda não está ativa. Se pediste acesso, espera que a direção aceite.'
   };
   const el = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (label, run) => { const n = el('button', label, 'btn secondary'); n.type = 'button'; n.onclick = () => action(run); return n; };
@@ -63,6 +63,8 @@
     #masters-private .masters-weekly-photo h4{margin:0 0 10px;color:#102f53}
     #masters-private .masters-weekly-photo .masters-photo-frame{aspect-ratio:4/3}
     #masters-private .masters-email-panel{margin:0 0 20px;padding:16px;background:#fff;border:1px solid #d9e1e8;border-radius:12px}
+    #masters-private .masters-request-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #e5e9ef;overflow-wrap:anywhere}
+    #masters-private .masters-request-row p,#masters-private .masters-request-row small{flex-basis:100%;margin:0}
     #masters-private .masters-email-list{display:grid;gap:9px}
     #masters-private .masters-email-row{display:grid;grid-template-columns:minmax(95px,1fr) minmax(160px,2fr) auto auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #e5e9ef}
     #masters-private .masters-email-row input{width:100%;min-width:0;padding:9px}\n    #masters-private .masters-email-row button{white-space:nowrap;padding-inline:10px}
@@ -162,10 +164,18 @@
   panel.innerHTML = `<div class="wrap"><div class="ey">Época 2026/27 · Área privada</div><h2>Masters — Treinos</h2>
     <p>Quartas-feiras desde 21/10/2026. Cada falta marcada: 1 € de dívida, mesmo com treino aberto.</p>
     <p id="mastersStatus" role="status" aria-live="polite"></p>
-    <form id="mastersLogin" class="masters-toolbar"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Palavra-passe<input name="password" type="password" autocomplete="current-password" required></label><button class="btn primary">Entrar</button><button type="button" id="mastersPassword" class="btn ghost">Definir ou recuperar palavra-passe</button><a href="#area-socio" class="btn ghost">Criar conta</a></form>
+    <form id="mastersLogin" class="masters-toolbar"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Palavra-passe<input name="password" type="password" autocomplete="current-password" required></label><button class="btn primary">Entrar</button><button type="button" id="mastersPassword" class="btn ghost">Definir ou recuperar palavra-passe</button><button type="button" id="mastersAsk" class="btn ghost">Pedir acesso</button></form>
+    <form id="mastersRequest" class="masters-toolbar" hidden><label>O teu nome<input name="name" autocomplete="name" minlength="2" maxlength="80" required></label><label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label><label>Escolhe uma palavra-passe (mínimo 8 caracteres)<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label><button class="btn primary">Enviar pedido</button><button type="button" id="mastersRequestCancel" class="btn ghost">Já tenho conta</button></form>
     <p id="mastersLoginHelp" class="muted">Não precisas de ser sócio. Se também fores e já tiveres conta, usa o mesmo email e a mesma palavra-passe.</p>
     <div id="mastersSession" hidden class="masters-toolbar"><button id="mastersRefresh" type="button" class="btn secondary">Atualizar</button><button id="mastersLogout" type="button" class="btn ghost">Terminar sessão</button></div>
     <div id="mastersData" hidden></div><dialog id="mastersEditor"><form method="dialog"><button aria-label="Fechar" class="btn ghost">Fechar</button></form><div id="mastersEditorBody"></div></dialog></div>`;
+  // Quem já tem sessão só indica o nome; o pedido usa a conta com que entrou.
+  function showRequest(show, signedIn = false) {
+    const f = q('#mastersRequest'); f.hidden = !show;
+    for (const name of ['email','password']) { f.elements[name].disabled = signedIn; f.elements[name].closest('label').hidden = signedIn; }
+    q('#mastersRequestCancel').hidden = signedIn;
+    q('#mastersLogin').hidden = q('#mastersLoginHelp').hidden = show || signedIn;
+  }
   function status(text, error = false) { q('#mastersStatus').textContent = text; q('#mastersStatus').className = error ? 'masters-error' : ''; }
   function clear() {
     generation++; state = null;
@@ -200,13 +210,15 @@
     const auth = await db.auth.getUser();
     const user = auth.error?.name === 'AuthSessionMissingError' ? null : checked(auth)?.user;
     if (token !== generation) return;
-    q('#mastersLogin').hidden = q('#mastersLoginHelp').hidden = !!user; q('#mastersSession').hidden = !user;
-    if (!user) { status('Entra com a conta autorizada pela direção.'); return; }
+    q('#mastersSession').hidden = !user;
+    const asking = !user && new URLSearchParams(location.search).has('pedir');
+    showRequest(asking, !!user);
+    if (!user) { status(asking ? 'Preenche os teus dados. A direção confirma quem és e ativa o acesso.' : 'Entra com a tua conta. Se ainda não tens, carrega em «Pedir acesso».'); return; }
     const admin = user.app_metadata?.role === 'admin' && !user.is_anonymous;
     if (!admin) await db.rpc('claim_my_masters_access');
     const players = await all('masters_players', 'id');
     if (token !== generation) return;
-    if (!admin && !players.some(p => p.active && p.auth_user_id === user.id)) { status(`O email ${user.email||''} não está registado como atleta. Pede à direção para o guardar na área Masters.`, true); return; }
+    if (!admin && !players.some(p => p.active && p.auth_user_id === user.id)) { showRequest(true, true); status(`A conta ${user.email||''} ainda não tem acesso aos Masters. Escreve o teu nome e envia o pedido.`); return; }
     const [trainings, attendance, staffAttendance, payments, allocations, audit, archiveExtras] = await Promise.all([
       all('masters_trainings', 'training_date'), all('masters_attendance', 'training_id'), all('masters_staff_attendance', 'training_id'),
       all('masters_payments', 'id'), all('masters_payment_allocations', 'payment_id'),
@@ -332,7 +344,7 @@
     if(s.admin){
       const emailPanel=el('section','','masters-email-panel');
       emailPanel.append(el('h3','Emails e acessos dos Masters'));
-      emailPanel.append(el('p','Guarda o email de cada atleta, seja ou não sócio. Quem já tem conta no site entra com a mesma palavra-passe. Aos outros, envia o link de acesso pelo WhatsApp: não depende do email.','muted'));
+      emailPanel.append(el('p','Guarda o email de cada atleta, seja ou não sócio. Quem já tem conta no site entra com a mesma palavra-passe. Os outros pedem acesso acima, ou envias-lhes um link pessoal pelo WhatsApp.','muted'));
       const emailList=el('div','','masters-email-list');
       emailPanel.append(emailList);
       const states={sem_conta:'Sem conta: envia o link de acesso.',por_confirmar:'Ainda não definiu a palavra-passe.',ativo:'Conta ativa: já pode entrar.'};
@@ -382,8 +394,38 @@
           row.append(feedback);emailList.append(row);
         }
       };
-      playerSection.append(emailPanel);
-      renderEmails();
+      const requestPanel=el('section','','masters-email-panel');
+      const renderRequests=async()=>{
+        const {data,error}=await db.rpc('masters_pending_requests');
+        const list=el('div','','masters-email-list');
+        requestPanel.replaceChildren(el('h3','Pedidos de acesso'),
+          button('Copiar mensagem para o grupo',async()=>{await copyText('Malta, para entrarem na área Masters do site:\n1. Abram https://mini-aguias.vercel.app/?pedir#masters-private\n2. Escrevam o nome, o email e uma palavra-passe à vossa escolha.\n3. Esperem que a direção aceite.\n\nQuem já tem conta no site entra com a que já tem.');status('Mensagem copiada. Cola-a no grupo.');}),list);
+        if(error){list.append(el('p','Não foi possível carregar os pedidos: '+error.message));return;}
+        tabs.querySelector('[data-section=jogadores]').textContent='👥 Jogadores'+(data.length?` (${data.length} por aceitar)`:'');
+        if(!data.length)list.append(el('p','Sem pedidos por aceitar.','muted'));
+        for(const r of data){
+          const row=el('div','','masters-request-row'),feedback=el('small','','muted');
+          const choice=document.createElement('select');choice.setAttribute('aria-label','Atleta de '+r.name);
+          choice.append(new Option('Escolhe o atleta…',''));
+          const same=v=>v.trim().toLocaleLowerCase('pt-PT');
+          for(const p of s.players.filter(p=>p.active!==false).sort((a,b)=>a.display_name.localeCompare(b.display_name,'pt')))choice.append(new Option(p.display_name,p.id,false,r.player_id?r.player_id===p.id:same(p.display_name)===same(r.name)));
+          const decide=async(action,question,done)=>{
+            if(!window.confirm(question))return;
+            for(const b of row.querySelectorAll('button'))b.disabled=true;
+            try{await accessRequest({action,request_id:r.id,player_id:choice.value},'masters-access-request');await Promise.all([renderRequests(),renderEmails()]);status(done);}
+            catch(e){feedback.textContent='Erro: '+e.message;for(const b of row.querySelectorAll('button'))b.disabled=false;}
+          };
+          const chosen=()=>choice.selectedOptions[0].text;
+          row.append(el('strong',r.name),el('span',r.email+' · '+new Date(r.created_at).toLocaleString('pt-PT',{dateStyle:'short',timeStyle:'short'})));
+          if(r.member_name)row.append(el('p',`Atenção: este email é da ficha do sócio n.º ${r.member_number}, ${r.member_name}. Aceitar também abre essa ficha.`,'masters-error'));
+          row.append(choice,
+            button('Aceitar',()=>choice.value?decide('approve',`Já confirmaste com ${chosen()} que o pedido e o email ${r.email} são dele?`+(r.member_name?`\n\nVai também abrir a ficha de sócio de ${r.member_name}.`:''),`${chosen()} já pode entrar. Avisa-o.`):(feedback.textContent='Escolhe primeiro o atleta.')),
+            button('Recusar',()=>decide('refuse',`Recusar o pedido de ${r.name} (${r.email})?`,'Pedido recusado.')),feedback);
+          list.append(row);
+        }
+      };
+      playerSection.append(requestPanel,emailPanel);
+      renderRequests();renderEmails();
     }
     playerSection.append(roster); dashboardSide.append(foot, trainingPhoto);
     footSection.append(el('h3','Arquivo Pé de Chumbo'));
@@ -940,6 +982,15 @@
     const f = new FormData(e.target); checked(await db.auth.signInWithPassword({email:f.get('email'), password:f.get('password')}));
     e.target.reset(); await load(); window.routeSession?.().catch(console.error); // mesma sessão na Área de Sócio
   }); };
+  q('#mastersAsk').onclick = () => { showRequest(true); status('Preenche os teus dados. A direção confirma quem és e ativa o acesso.'); };
+  q('#mastersRequestCancel').onclick = () => { showRequest(false); status(''); };
+  q('#mastersRequest').onsubmit = e => { e.preventDefault(); action(async () => {
+    const f = e.target, signedIn = f.elements.email.disabled;
+    status('A enviar pedido…');
+    await accessRequest({action:'request', ...Object.fromEntries(new FormData(f))}, 'masters-access-request');
+    f.reset(); showRequest(false, signedIn);
+    status('Pedido enviado. Aguarda a aprovação da direção. Depois ' + (signedIn ? 'volta a abrir esta página.' : 'entra aqui com o email e a palavra-passe que escolheste.'));
+  }); };
   q('#mastersPassword').onclick = () => action(async () => {
     const email = q('#mastersLogin').elements.email;
     if (!email.reportValidity()) return;
@@ -948,7 +999,7 @@
   q('#mastersLogout').onclick = () => action(async () => { clear(); checked(await db.auth.signOut()); if (window.routeSession) location.reload(); else await load(); });
   q('#mastersRefresh').onclick = () => action(load);
   db.auth.onAuthStateChange((event) => {
-    clear(); q('#mastersSession').hidden = true; q('#mastersLogin').hidden = q('#mastersLoginHelp').hidden = false;
+    clear(); q('#mastersSession').hidden = true; showRequest(false);
     if (location.hash === '#masters-private') setTimeout(requestLoad, 0);
   });
   window.addEventListener('hashchange', () => {

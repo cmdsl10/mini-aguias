@@ -10,12 +10,13 @@ const uid = n => `00000000-0000-4000-8000-0000000000${String(n).padStart(2,'0')}
  create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
  create function auth.uid() returns uuid language sql stable as $$select (auth.jwt()->>'sub')::uuid$$;
  create function masters_private.is_admin() returns boolean language sql as $$select coalesce(auth.jwt()->'app_metadata'->>'role'='admin',false)$$;
- create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,last_sign_in_at timestamptz);
+ create role service_role; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,last_sign_in_at timestamptz,confirmation_sent_at timestamptz,invited_at timestamptz,recovery_sent_at timestamptz);
  create table members(id uuid primary key,user_id uuid unique,member_number int,full_name text,birth_date date,email text,status text default 'active',joined_at date,card_enabled bool default true,account_enabled bool default true,email_reminders_enabled bool default true,birthday_email_enabled bool default true,phone text,updated_at timestamptz);
  create table masters_players(id uuid primary key,auth_user_id uuid unique,active bool default true);
  create table masters_player_emails(player_id uuid primary key references masters_players(id),email text);
  grant usage on schema auth,private,masters_private to authenticated; grant select,update on members to authenticated;`);
  await db.exec(fs.readFileSync(path.resolve(__dirname,'../supabase/migrations/20261230120000_simplify_member_and_masters_access.sql'),'utf8'));
+ await db.exec(fs.readFileSync(path.resolve(__dirname,'../supabase/migrations/20261230190000_masters_access_requests.sql'),'utf8'));
  await db.exec(`create trigger protect before update on members for each row execute function protect_member_sensitive_fields();
  insert into auth.users(id,email,email_confirmed_at) values
   ('${uid(1)}','antigo@x.t',now()),('${uid(2)}','novo@x.t',now()),('${uid(3)}','por@x.t',null),('${uid(4)}','off@x.t',now()),('${uid(5)}','atleta@x.t',now()),('${uid(6)}','rep@x.t',now()),('${uid(7)}','NOVO2@x.t',now());
@@ -50,7 +51,23 @@ const uid = n => `00000000-0000-4000-8000-0000000000${String(n).padStart(2,'0')}
  await as(9,{app_metadata:{role:'admin'}});
  const states = Object.fromEntries((await db.query('select player_id,state from masters_access_status()')).rows.map(r=>[r.player_id.slice(-2),r.state]));
  assert.deepEqual(states,{21:'ativo',22:'ativo',23:'ativo',24:'ativo',25:'por_confirmar'});
- await db.exec('set role anon'); await assert.rejects(db.query('select claim_my_masters_access()'),/permission denied/);
+ // Pedidos de acesso: associa email e conta ao atleta escolhido, sem ocupar o lugar de outro.
+ await db.exec(`insert into auth.users(id,email,invited_at) values('${uid(31)}','Pede@x.t',now()),('${uid(32)}','antigo2@x.t',now()-interval '2 days');
+ insert into members(id,member_number,full_name,email) values('${uid(16)}',6,'Dono da ficha','pede@x.t');
+ insert into masters_players(id) values('${uid(26)}');
+ insert into masters_access_requests(id,user_id,name,created_account) values('${uid(41)}','${uid(31)}','Pede',true),('${uid(42)}','${uid(7)}','Outro',false);`);
+ const lookup = async e=>(await db.query('select * from masters_request_lookup($1)',[e])).rows[0];
+ assert.deepEqual(await lookup('pede@x.t'),{user_id:uid(31),confirmed:false,recent_link:true,pending:true,busy:false});
+ assert.equal((await lookup('antigo2@x.t')).recent_link,false); assert.equal((await lookup('ninguem@x.t')).user_id,null);
+ const pending = (await db.query('select * from masters_pending_requests()')).rows; assert.equal(pending.find(r=>r.name==='Pede').member_name,'Dono da ficha');
+ const link = (r,p)=>db.query('select link_masters_request($1,$2)',[uid(r),uid(p)]);
+ await assert.rejects(link(41,24),/player_has_account/); await assert.rejects(link(41,21),/player_not_found/); await assert.rejects(link(42,26),/email_in_use/); await assert.rejects(link(49,26),/request_not_found/);
+ assert.equal(await owner('masters_players','auth_user_id',26),null);
+ await link(41,26); await link(41,26); assert.equal(await owner('masters_players','auth_user_id',26),uid(31));
+ assert.equal((await db.query('select email from masters_player_emails where player_id=$1',[uid(26)])).rows[0].email,'pede@x.t');
+ await as(5); await assert.rejects(link(42,26),/Forbidden/); await assert.rejects(db.query('select * from masters_pending_requests()'),/Forbidden/);
+ await db.exec('set role authenticated'); await assert.rejects(db.query('select * from masters_access_requests'),/permission denied/); await assert.rejects(lookup('x'),/permission denied/); await db.exec('reset role');
+ await db.exec('set role anon'); await assert.rejects(lookup('x'),/permission denied/); await assert.rejects(db.query('select claim_my_masters_access()'),/permission denied/);
  await db.close();
  console.log('Acessos na base de dados: troca de email, atletas, contas desligadas e permissões: PASS');
 })().catch(e=>{console.error(e);process.exit(1)});

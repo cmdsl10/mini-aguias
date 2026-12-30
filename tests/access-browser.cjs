@@ -17,7 +17,7 @@ const listeners=[];
 window.supabase={createClient:(u,k,o)=>{S.detect=o.auth.detectSessionInUrl;
  if(S.detect&&/type=recovery/.test(location.hash))setTimeout(()=>{location.hash='';listeners.forEach(f=>f('PASSWORD_RECOVERY',{user:S.user}))},50);
  return {from:t=>new Q(t),functions:{invoke:async(n,a)=>{S.calls.push([n,a]);return{data:{ok:true,message:'Convite enviado para teste.',link:'https://mini-aguias.vercel.app/#token_hash=xyz&type=invite&area=masters-private'},error:null}}},
- rpc:async n=>{S.calls.push([n]);if(n==='claim_my_masters_access')return{data:S.masters};if(n==='claim_my_member_account')return{error:{message:S.claim||'member_not_found_for_email'}};if(n==='masters_access_status')return{data:[{player_id:'p1',state:'ativo',last_sign_in_at:'2026-11-22T12:00:00Z'},{player_id:'p2',state:'por_confirmar'}]};return{data:[]}},
+ rpc:async n=>{S.calls.push([n]);if(n==='claim_my_masters_access')return{data:S.masters};if(n==='claim_my_member_account')return{error:{message:S.claim||'member_not_found_for_email'}};if(n==='masters_pending_requests')return{data:S.requests||[]};if(n==='masters_access_status')return{data:[{player_id:'p1',state:'ativo',last_sign_in_at:'2026-11-22T12:00:00Z'},{player_id:'p2',state:'por_confirmar'}]};return{data:[]}},
  storage:{from:()=>({createSignedUrl:async()=>({data:null})})},
  auth:{getSession:async()=>{if(/access_token/.test(location.hash)&&S.detect)location.hash='';return{data:{session:S.user?{user:S.user}:null}}},getUser:async()=>({data:{user:S.user},error:S.user?null:{name:'AuthSessionMissingError'}}),
   verifyOtp:async a=>{S.calls.push(['verify',a]);if(S.badInvite)return{error:{message:'expired'}};S.user={id:'u',email:'rui@x.t',app_metadata:{}};localStorage.S2='1';return{data:{}}},
@@ -87,7 +87,30 @@ window.supabase={createClient:(u,k,o)=>{S.detect=o.auth.detectSessionInUrl;
  await p.evaluate(()=>{S.masters=true;}); await p.locator('#mastersLogin [name=password]').fill('12345678'); await p.locator('#mastersLogin').getByRole('button',{name:'Entrar'}).click();
  await sees(p,'Controlo de Treinos'); assert(await p.evaluate(()=>S.calls.some(c=>c[0]==='claim_my_masters_access'))); await done(p);
 
- p = await open('#masters-private',{user}); await sees(p,'O email rui@x.t não está registado como atleta'); await done(p);
+ p = await open('#masters-private',{user}); await sees(p,'A conta rui@x.t ainda não tem acesso aos Masters');
+ assert.equal(await p.locator('#mastersRequest [name=email]').isVisible(),false); assert.equal(await p.locator('#mastersLogin').isVisible(),false);
+ await p.locator('#mastersRequest [name=name]').fill('Rui'); await p.getByRole('button',{name:'Enviar pedido'}).click(); await sees(p,'Pedido enviado');
+ assert.deepEqual(await p.evaluate(()=>S.calls.at(-1)),['masters-access-request',{body:{action:'request',name:'Rui'}}]); await done(p);
+
+ p = await open('?pedir#masters-private'); await sees(p,'A direção confirma quem és');
+ assert.equal(await p.locator('#mastersLogin').isVisible(),false);
+ for(const [k,v] of [['name','Zé Novo'],['email','ze@x.t'],['password','12345678']])await p.locator(`#mastersRequest [name=${k}]`).fill(v);
+ if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-pedir.png'});
+ await p.getByRole('button',{name:'Enviar pedido'}).click(); await sees(p,'Aguarda a aprovação da direção'); assert.equal(await p.locator('#mastersRequest').isVisible(),false);
+ assert.deepEqual(await p.evaluate(()=>S.calls.at(-1)[1].body),{action:'request',name:'Zé Novo',email:'ze@x.t',password:'12345678'}); await done(p);
+
+ p = await open('#masters-private'); await p.getByRole('button',{name:'Pedir acesso'}).click(); assert.equal(await p.locator('#mastersRequest').isVisible(),true);
+ await p.getByRole('button',{name:'Já tenho conta'}).click(); assert.equal(await p.locator('#mastersLogin').isVisible(),true); await done(p);
+
+ const at='2026-12-30T19:00:00Z', long='<img src=x onerror=window.xss=1>';
+ p = await open('#masters-private',{user:{...user,app_metadata:{role:'admin'}},requests:[{id:'r1',name:'zé',email:'novo@x.t',created_at:at,member_number:9,member_name:'Dono Ficha'},{id:'r2',name:long,email:'b@x.t',created_at:at}]});
+ await p.locator('.masters-tabs').getByText('Jogadores (2 por aceitar)').click(); await sees(p,'sócio n.º 9, Dono Ficha');
+ if(process.env.SHOT)await p.locator('.masters-email-panel').first().screenshot({path:process.env.SHOT+'-pedidos.png'});
+ assert.equal(await p.getByLabel('Atleta de zé').inputValue(),'p2'); assert.equal(await p.evaluate(()=>window.xss),undefined);
+ await p.getByRole('button',{name:'Aceitar',exact:true}).nth(1).click(); await sees(p,'Escolhe primeiro o atleta.');
+ assert(!await p.evaluate(()=>S.calls.some(c=>c[0]==='masters-access-request')));
+ await p.getByRole('button',{name:'Aceitar',exact:true}).first().click(); await sees(p,'Zé já pode entrar');
+ assert.deepEqual(await p.evaluate(()=>S.calls.find(c=>c[0]==='masters-access-request')[1].body),{action:'approve',request_id:'r1',player_id:'p2'}); await done(p);
 
  p = await open('#masters-private',{user:{...user,app_metadata:{role:'admin'}}});
  await p.locator('.masters-tabs').getByText('Jogadores').click();
@@ -99,7 +122,7 @@ window.supabase={createClient:(u,k,o)=>{S.detect=o.auth.detectSessionInUrl;
  assert.doesNotMatch(await p.evaluate(()=>window.copied),/sócio/i);
  await p.getByRole('button',{name:'Link de acesso (WhatsApp)'}).click(); await p.waitForFunction(()=>window.copied.includes('token_hash=xyz')); assert.deepEqual(await p.evaluate(()=>S.calls.at(-1)[1].body),{player_id:'p2',action:'link'});
  await p.getByRole('button',{name:'Reenviar por email'}).click(); await sees(p,'Convite enviado para teste.');
- assert.deepEqual(await p.evaluate(()=>S.calls.filter(c=>c[0]==='invite-masters-player').at(-1)[1].body),{player_id:'p2'}); if(process.env.SHOT)await p.locator('.masters-email-panel').screenshot({path:process.env.SHOT}); await done(p);
+ assert.deepEqual(await p.evaluate(()=>S.calls.filter(c=>c[0]==='invite-masters-player').at(-1)[1].body),{player_id:'p2'}); if(process.env.SHOT)await p.locator('.masters-email-panel').last().screenshot({path:process.env.SHOT}); await done(p);
 
  await browser.close(); console.log('Percursos de entrada de sócios e atletas: PASS');
 })().catch(e=>{console.error(e);process.exit(1)});

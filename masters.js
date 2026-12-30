@@ -7,11 +7,13 @@
   const date = day => new Date(day + 'T12:00:00').toLocaleDateString('pt-PT');
   const labels = {pending:'Por marcar', present:'Presente', absent:'Falta'};
   const roles = {player:'Jogador', coach:'Treinador', president:'Presidente'};
+  const enrolled = (p,t) => !p.attendance_start_date || p.attendance_start_date <= t.training_date;
   const checked = r => { if (r.error) throw r.error; return r.data; };
   const errors = {
     'Attendance eligibility must be confirmed':'Confirma primeiro se este membro participa no controlo de presenças e faltas.',
     'Reopen marked trainings before changing eligibility':'Reabre os treinos com marcações deste membro antes de mudar a elegibilidade; estorna primeiro os pagamentos associados.',
-    'Mark every player before closing':'Marca a presença de todos os jogadores antes de fechar o treino.',
+    'Mark every player before closing':'Marca a presença de todos os jogadores inscritos neste treino antes de o fechar.',
+    'Training predates player enrollment':'Este treino é anterior à entrada do jogador no plantel.',
     'Future training cannot close':'Só podes fechar um treino na própria data ou depois.',
     'Reverse allocated payments before reopening or cancelling':'Estorna os pagamentos deste treino antes de o cancelar.',
     'Reverse allocated payments before changing this absence':'Estorna primeiro os pagamentos associados a esta falta.',
@@ -508,7 +510,7 @@
         function move(step){const index=available.findIndex(t=>t.id===dateSelect.value);const target=available[index+step];if(target){dateSelect.value=target.id;rememberTraining();draft=restoreDraft(target);saveFeedback.textContent='';paint();}}
         function paint(){
           const t=available.find(t=>t.id===dateSelect.value);list.replaceChildren();
-          eligible=orderedPlayers.filter(p=>p.active!==false&&p.sports_role==='player'&&p.attendance_eligible===true);
+          eligible=orderedPlayers.filter(p=>p.active!==false&&p.sports_role==='player'&&p.attendance_eligible===true&&enrolled(p,t));
           let yes=0,no=0,missing=0,group='';
           for(const p of eligible){
             const c=MastersDomain.cell(p,t,s.attendance,s.allocations);
@@ -593,9 +595,9 @@
       if(p.sports_role==='player' && p.attendance_eligible===true){const balance=el('small','','masters-player-balance');name.append(balance);gridBalanceNodes.set(p.id,balance);}
       for (const t of s.trainings) {
         const c = MastersDomain.cell(p, t, s.attendance, s.allocations), td = el('td');
-        const text = t.status === 'cancelled' ? '—' : p.attendance_eligible !== true ? (p.attendance_eligible === false ? '—' : '?') : c.status === 'present' ? '✓' : c.status === 'excused' ? 'J' : c.status === 'pending' ? '◷' : c.status === 'absent' ? ('✕') : '—';
+        const text = t.status === 'cancelled' || !enrolled(p,t) ? '—' : p.attendance_eligible !== true ? (p.attendance_eligible === false ? '—' : '?') : c.status === 'present' ? '✓' : c.status === 'excused' ? 'J' : c.status === 'pending' ? '◷' : c.status === 'absent' ? ('✕') : '—';
         const cls = `masters-cell ${c.status} ${c.due && c.paid >= 100 ? 'paid' : c.paid ? 'partial' : ''}`;
-        if (s.admin && p.attendance_eligible === true && t.status !== 'cancelled') {
+        if (s.admin && p.attendance_eligible === true && t.status !== 'cancelled' && enrolled(p,t)) {
           const b = button(text, () => attendanceEditor(p, t)); b.className = cls; b.setAttribute('aria-label', `${p.display_name}, ${date(t.training_date)}: ${text}`); gridCells.set(t.id+':'+p.id,b); td.append(b);
         } else td.append(el('div', text, cls)); row.append(td);
       }
@@ -733,6 +735,7 @@
     const wrap = el('label', label), input = el('input'); input.type = type; input.value = value; wrap.append(input); parent.append(wrap); return input;
   }
   function attendanceEditor(p, t) {
+    if (!enrolled(p,t)) throw Error('Este treino é anterior à entrada do jogador no plantel.');
     const body=showEditor(`${p.display_name} · ${date(t.training_date)}`);
     const c=MastersDomain.cell(p,t,state.attendance,state.allocations);
     const tabs=el('div','','masters-attendance-editor-tabs');
@@ -783,7 +786,7 @@
       body.append(el('p','Este treino ainda não tem jogadores selecionados como Pé de Chumbo. Seleciona pelo menos um para associar a fotografia.','muted'));
       const chooser=el('fieldset','','masters-foot-multi');
       chooser.append(el('legend','Jogadores Pé de Chumbo'));
-      for(const p of state.players.filter(p=>p.active!==false&&p.sports_role==='player').sort((a,b)=>a.display_name.localeCompare(b.display_name,'pt'))){
+      for(const p of state.players.filter(p=>p.active!==false&&p.sports_role==='player'&&enrolled(p,t)).sort((a,b)=>a.display_name.localeCompare(b.display_name,'pt'))){
         const label=el('label','','masters-foot-choice'),checkbox=document.createElement('input');
         checkbox.type='checkbox';checkbox.value=p.id;
         label.append(checkbox,document.createTextNode(' '+p.display_name));chooser.append(label);checks.push(checkbox);
@@ -815,7 +818,7 @@
     const chooser = el('fieldset','','masters-foot-multi');
     chooser.append(el('legend','Pé de Chumbo · seleciona um ou vários jogadores'));
     const checks = [];
-    for (const p of state.players.filter(p=>p.active!==false && p.sports_role==='player').sort((a,b)=>a.display_name.localeCompare(b.display_name,'pt'))) {
+    for (const p of state.players.filter(p=>p.active!==false && p.sports_role==='player' && (enrolled(p,t)||selected.has(p.id))).sort((a,b)=>a.display_name.localeCompare(b.display_name,'pt'))) {
       const label = el('label','','masters-foot-choice'), checkbox=document.createElement('input');
       checkbox.type='checkbox';checkbox.value=p.id;checkbox.checked=selected.has(p.id);
       label.append(checkbox,document.createTextNode(' '+p.display_name));chooser.append(label);checks.push(checkbox);

@@ -332,10 +332,10 @@
     if(s.admin){
       const emailPanel=el('section','','masters-email-panel');
       emailPanel.append(el('h3','Emails e acessos dos Masters'));
-      emailPanel.append(el('p','Guarda o email de cada atleta, seja ou não sócio. Quem já tem conta no site entra com a mesma palavra-passe; aos outros, envia o convite. «Copiar instruções» prepara a mensagem para o WhatsApp.','muted'));
+      emailPanel.append(el('p','Guarda o email de cada atleta, seja ou não sócio. Quem já tem conta no site entra com a mesma palavra-passe. Aos outros, envia o link de acesso pelo WhatsApp: não depende do email.','muted'));
       const emailList=el('div','','masters-email-list');
       emailPanel.append(emailList);
-      const states={sem_conta:'Sem conta: envia o convite.',por_confirmar:'Convite por aceitar. Podes reenviar.',ativo:'Conta ativa: já pode entrar.'};
+      const states={sem_conta:'Sem conta: envia o link de acesso.',por_confirmar:'Ainda não definiu a palavra-passe.',ativo:'Conta ativa: já pode entrar.'};
       const renderEmails=async()=>{
         const [emails,access]=await Promise.all([db.from('masters_player_emails').select('player_id,email'),db.rpc('masters_access_status')]);
         const failed=emails.error||access.error;
@@ -358,21 +358,26 @@
           row.append(label,input,save);
           if(saved){
             const unsaved=()=>{if(input.value.trim().toLowerCase()!==saved)throw Error('Guarda primeiro o email alterado.');};
-            if(access?.state!=='ativo')row.append(button(access?.state==='por_confirmar'?'Reenviar convite':'Enviar convite',()=>run(async()=>{
-              unsaved();
-              if(!window.confirm('Enviar convite de acesso aos Masters para '+p.display_name+' ('+saved+')?')){await renderEmails();return;}
-              feedback.textContent='A enviar convite…';
-              const result=await db.functions.invoke('invite-masters-player',{body:{player_id:p.id}});
-              if(result.error){let detail;try{detail=(await result.error.context.json()).error;}catch(_){/* Resposta sem JSON. */}throw Error(detail||result.error.message);}
-              await renderEmails();status(result.data.message);
-            })));
-            row.append(button('Copiar instruções',()=>run(async()=>{
-              unsaved();
-              const how=access?.state==='ativo'?'Entra com a tua palavra-passe. Se não te lembras, carrega em «Definir ou recuperar palavra-passe».':access?.state==='por_confirmar'?'Carrega em «Definir ou recuperar palavra-passe» e abre o email que vais receber.':'Carrega em «Criar conta», escolhe uma palavra-passe e confirma no email que vais receber.';
-              await copyText(`Olá ${p.display_name}! Para entrares na área Masters dos Mini-Águias:\n1. Abre https://mini-aguias.vercel.app/#masters-private\n2. Usa este email: ${saved}\n3. ${how}`);
+            const url='https://mini-aguias.vercel.app/#masters-private';
+            const copy=async text=>{
+              await copyText(text);
               for(const b of row.querySelectorAll('button'))b.disabled=false;
-              feedback.textContent='Instruções copiadas. Podes colá-las no WhatsApp.';
-            })));
+              feedback.textContent='Mensagem copiada. Cola-a no WhatsApp desta pessoa.';
+            };
+            const personalLink=async()=>{unsaved();feedback.textContent='A criar link…';await copy(await accessMessage(p.display_name,'área Masters',url,saved,{player_id:p.id}));};
+            if(access?.state==='ativo'){
+              row.append(button('Copiar instruções',()=>run(async()=>{unsaved();await copy(`Olá ${p.display_name}! Para entrares na área Masters dos Mini-Águias:\n1. Abre ${url}\n2. Entra com o email ${saved} e a tua palavra-passe.\n3. Se não te lembras da palavra-passe, avisa a direção.`);})));
+              row.append(button('Link nova palavra-passe',()=>run(personalLink)));
+            }else{
+              row.append(button('Link de acesso (WhatsApp)',()=>run(personalLink)));
+              row.append(button(access?.state==='por_confirmar'?'Reenviar por email':'Convidar por email',()=>run(async()=>{
+                unsaved();
+                if(!window.confirm('Enviar convite por email para '+p.display_name+' ('+saved+')?')){await renderEmails();return;}
+                feedback.textContent='A enviar convite…';
+                const result=await accessRequest({player_id:p.id});
+                await renderEmails();status(result.message);
+              })));
+            }
           }
           row.append(feedback);emailList.append(row);
         }

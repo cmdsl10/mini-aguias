@@ -12,16 +12,34 @@ Deno.serve(async(req:Request)=>{
   const adminClient=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:{user},error:authError}=await adminClient.auth.getUser(token);
   if(authError||!user||user.is_anonymous||user.app_metadata?.role!=="admin")return json(403,{error:"Apenas a administração pode enviar convites."});
-  const {player_id,action}=await req.json();
-  if(typeof player_id!=="string"||!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(player_id))return json(400,{error:"Jogador inválido."});
-  if(action&&action!=="invite")return json(400,{error:"Operação inválida. Atualiza a página."});
+  const {player_id,member_id,action}=await req.json();
+  const isId=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(v);
+  if(action==="link"&&member_id?!isId(member_id):!isId(player_id))return json(400,{error:"Pessoa inválida."});
+  if(action&&action!=="invite"&&action!=="link")return json(400,{error:"Operação inválida. Atualiza a página."});
   const userClient=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
+  // Link pessoal para a direção enviar por WhatsApp. O código vai depois de «#» e só é
+  // gasto quando a pessoa grava a palavra-passe, por isso a pré-visualização não o consome.
+  const accessLink=async(email:string,area:string)=>{
+    let type="invite",r=await adminClient.auth.admin.generateLink({type:"invite",email});
+    if(r.error?.code==="email_exists"){type="recovery";r=await adminClient.auth.admin.generateLink({type:"recovery",email});}
+    if(r.error||!r.data.properties?.hashed_token)return json(500,{error:"Não foi possível criar o link. "+(r.error?.message||"")});
+    if(r.data.user?.app_metadata?.role==="admin")return json(403,{error:"Não é possível criar links para contas de administração."});
+    return json(200,{ok:true,link:`https://mini-aguias.vercel.app/#token_hash=${encodeURIComponent(r.data.properties.hashed_token)}&type=${type}&area=${area}`});
+  };
+  if(action==="link"&&member_id){
+    const {data:members,error}=await userClient.from("members").select("email,status,account_enabled").eq("id",member_id).limit(1);
+    const m=members?.[0];
+    if(error||!m||m.status!=="active")return json(404,{error:"Sócio não encontrado ou inativo."});
+    if(!m.email?.trim()||!m.account_enabled)return json(400,{error:"Guarda o email e ativa «Permitir conta online» na ficha."});
+    return await accessLink(m.email.trim().toLowerCase(),"area-socio");
+  }
   const {data:players,error:pe}=await userClient.from("masters_players").select("id,display_name,auth_user_id,active").eq("id",player_id).limit(1);
   if(pe||!players?.length||!players[0].active)return json(404,{error:"Jogador não encontrado ou inativo."});
   const player=players[0];
   const {data:emails,error:ee}=await userClient.from("masters_player_emails").select("email").eq("player_id",player_id).limit(1);
   if(ee||!emails?.[0]?.email)return json(400,{error:"Guarda primeiro o email do jogador."});
   const email=emails[0].email.trim().toLowerCase();
+  if(action==="link")return await accessLink(email,"masters-private");
   // Um convite por confirmar pode ser reenviado; uma conta ativa não.
   if(player.auth_user_id){
     const {data:linked,error:linkedError}=await adminClient.auth.admin.getUserById(player.auth_user_id);

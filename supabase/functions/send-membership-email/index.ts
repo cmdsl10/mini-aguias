@@ -21,11 +21,13 @@ Deno.serve(async(req:Request)=>{
  // Sem Gmail configurado não se põe nada na fila, para não sair atrasado quando for ligado.
  const account=Deno.env.get("GMAIL_USER"),pass=Deno.env.get("GMAIL_APP_PASSWORD")?.replace(/\s/g,"");
  if(!account||!pass)return json(503,{error:"O Gmail do clube ainda não está ligado."});
+ // Envia pela conta Gmail; as respostas dos sócios vão para o email habitual do clube, se for outro.
+ const club=Deno.env.get("CLUB_REPLY_TO")?.trim()||account;
  // Porta 465: o Supabase bloqueia a 25 e a 587.
  const mail=nodemailer.createTransport({host:"smtp.gmail.com",port:465,secure:true,auth:{user:account,pass}});
- const send=(to:string,subject:string,text:string)=>mail.sendMail({from:{name:"G.D. Mini-Águias",address:account},to,subject,text});
+ const send=(to:string,subject:string,text:string)=>mail.sendMail({from:{name:"G.D. Mini-Águias",address:account},replyTo:club,to,subject,text});
  if(action==="test"){
-  try{await send(account,"Teste · G.D. Mini-Águias","O envio de emails do site está a funcionar. Este teste só foi enviado para o email do clube.");return json(200,{sent:1,to:account})}
+  try{await send(club,"Teste · G.D. Mini-Águias","O envio de emails do site está a funcionar. Este teste só foi enviado para o email do clube.");return json(200,{sent:1,to:club})}
   catch(e){return json(502,{error:"O Gmail recusou o envio: "+String(e).slice(0,300)})}
  }
  if(action!=="send_pending"&&!daily)return json(400,{error:"Operação inválida."});

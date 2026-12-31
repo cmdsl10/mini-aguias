@@ -50,8 +50,8 @@ const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
   const from=()=>{const f=[];let patch;const q={select:()=>q,order:()=>q,limit:()=>q,update:p=>{patch=p;return q},eq:(k,v)=>{f.push(x=>x[k]===v);return q},lte:(k,v)=>{f.push(x=>x[k]<=v);return q},
    then:ok=>{const hit=queue.filter(x=>f.every(t=>t(x))),data=hit.map(x=>({...x}));if(patch)hit.forEach(x=>Object.assign(x,patch));ok({data})}};return q};
   const client={from,rpc:async(n,a)=>{rpcs.push(n);return{data:n==='email_cron_key_ok'?a.p_key==='certa':0}},auth:{getUser:async()=>({data:{user:w.role?{app_metadata:{role:w.role}}:null}})}};
-  const env={GMAIL_USER:w.off?'':'clube@x.t',GMAIL_APP_PASSWORD:'ab cd'};
-  new Function('createClient','nodemailer','Deno',src)(()=>client,{createTransport:o=>{assert.equal(o.port,465);assert.equal(o.auth.pass,'abcd');return{sendMail:async m=>{if(m.to==='mau@x.t')throw Error('recusado');mails.push(m.to)}}}},{serve:h=>handler=h,env:{get:k=>env[k]??'x'}});
+  const env={GMAIL_USER:w.off?'':'clube@x.t',GMAIL_APP_PASSWORD:'ab cd',CLUB_REPLY_TO:w.reply||''};
+  new Function('createClient','nodemailer','Deno',src)(()=>client,{createTransport:o=>{assert.equal(o.port,465);assert.equal(o.auth.pass,'abcd');return{sendMail:async m=>{if(m.to==='mau@x.t')throw Error('recusado');mails.push(m.to);assert.equal(m.from.address,'clube@x.t');assert.equal(m.replyTo,w.reply||'clube@x.t')}}}},{serve:h=>handler=h,env:{get:k=>env[k]??'x'}});
   const r=await handler(new Request('https://x.t',{method:'POST',headers:w.key?{'x-cron-key':w.key}:{Authorization:'Bearer t'},body:body&&JSON.stringify(body)}));
   return{status:r.status,mails,rpcs,queue,...await r.json()};
  };
@@ -59,6 +59,7 @@ const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
  for(const [b,w] of [[{action:'daily'},{role:'admin'}],[{action:'daily'},{key:'errada'}],[{action:'send_pending'},{role:'member'}],[{action:'test'},{}],[null,{key:'certa'}]]){const r=await run(b,w);assert.equal(r.status,403);assert.deepEqual(r.mails,[])}
  let r=await run({action:'daily'},{key:'certa',off:true});assert.equal(r.status,503);assert(!r.rpcs.includes('queue_due_reminders'));
  r=await run({action:'test'},{role:'admin',queue:[row('a','birthday',1)]});assert.deepEqual(r.mails,['clube@x.t']);assert.equal(r.queue[0].status,'queued');
+ r=await run({action:'test'},{role:'admin',reply:'hotmail@x.t'});assert.deepEqual(r.mails,['hotmail@x.t']);assert.equal(r.to,'hotmail@x.t');
  r=await run({action:'daily'},{key:'certa',queue:[row('a','birthday',1),row('b','birthday',30),row('c','dues_reminder',60),row('d','account_invitation',900,'failed'),row('e','account_invitation',900),row('f','birthday',-5),row('g','dues_reminder',1,'queued','mau@x.t'),row('h','birthday',1,'sending')]});
  assert.deepEqual(r.mails,['a@x.t','e@x.t']);assert.deepEqual([r.sent,r.failed],[2,1]);assert.equal(r.queue.map(x=>x.status).join(' '),'sent failed failed failed sent queued failed sending');
  assert(!r.rpcs.includes('queue_due_reminders'));r=await run({action:'daily',dues:true},{key:'certa'});assert(r.rpcs.includes('queue_due_reminders'));

@@ -61,6 +61,7 @@ const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
  r=await run({action:'test'},{role:'admin',queue:[row('a','birthday',1)]});assert.deepEqual(r.mails,['clube@x.t']);assert.equal(r.queue[0].status,'queued');
  r=await run({action:'daily'},{key:'certa',queue:[row('a','birthday',1),row('b','birthday',30),row('c','dues_reminder',60),row('d','account_invitation',900,'failed'),row('e','account_invitation',900),row('f','birthday',-5),row('g','dues_reminder',1,'queued','mau@x.t'),row('h','birthday',1,'sending')]});
  assert.deepEqual(r.mails,['a@x.t','e@x.t']);assert.deepEqual([r.sent,r.failed],[2,1]);assert.equal(r.queue.map(x=>x.status).join(' '),'sent failed failed failed sent queued failed sending');
+ assert(!r.rpcs.includes('queue_due_reminders'));r=await run({action:'daily',dues:true},{key:'certa'});assert(r.rpcs.includes('queue_due_reminders'));
  r=await run(null,{role:'admin',queue:[row('a','membership_approved',0)]});assert.equal(r.sent,1);assert.deepEqual(r.rpcs,[]);
  await db.close();console.log('Emails automáticos: destinatários, datas, permissões e fila antiga: PASS');
 })().catch(e=>{console.error(e);process.exit(1)});

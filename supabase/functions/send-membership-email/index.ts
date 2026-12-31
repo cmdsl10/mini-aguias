@@ -8,7 +8,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(req.method!=="POST")return json(405,{error:"Método não permitido."});
  const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
- const {action="send_pending"}=await req.json().catch(()=>({}))||{};
+ const {action="send_pending",dues=false}=await req.json().catch(()=>({}))||{};
  const daily=action==="daily";
  if(daily){
   const key=req.headers.get("x-cron-key");
@@ -29,7 +29,7 @@ Deno.serve(async(req:Request)=>{
   catch(e){return json(502,{error:"O Gmail recusou o envio: "+String(e).slice(0,300)})}
  }
  if(action!=="send_pending"&&!daily)return json(400,{error:"Operação inválida."});
- if(daily)for(const f of ["queue_today_birthday_emails","queue_due_reminders"]){
+ if(daily)for(const f of ["queue_today_birthday_emails",...(dues===true?["queue_due_reminders"]:[])]){
   const {error}=await db.rpc(f);
   if(error)return json(500,{error:error.message});
  }

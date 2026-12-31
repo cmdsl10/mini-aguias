@@ -626,7 +626,7 @@ async function withEmailButton(b,out,job){b.disabled=true;msg(out,'A enviar...')
 $('#retryPendingEmails').onclick=()=>withEmailButton($('#retryPendingEmails'),$('#retryPendingEmailsMsg'),async()=>{const d=await sendClubEmails('send_pending');return [sentText(d),d.failed]});
 $('#testClubEmail').onclick=()=>withEmailButton($('#testClubEmail'),$('#retryPendingEmailsMsg'),async()=>['Teste enviado para '+(await sendClubEmails('test')).to+'.']);
 function sendDueReminders(b,out,m){
- if(!confirm(m?`Enviar agora o aviso de quota a ${m.full_name}?`:'Enviar agora o aviso de quota a todos os sócios em falta com email?'))return;
+ if(!confirm(m?`Enviar agora o aviso de quota a ${m.full_name}?`:'Enviar agora o aviso de quota a todos os sócios em falta com email? Confirma primeiro que as datas pagas estão certas.'))return;
  return withEmailButton(b,out,async()=>{const r=await db.rpc('admin_queue_due_reminders',m?{p_member:m.id}:{});if(r.error)throw r.error;if(!r.data)return ['Ninguém para avisar: sem email, avisos desligados, quota em dia, sem pagamentos registados ou já avisado há menos de 30 dias.'];const d=await sendClubEmails('send_pending');return [sentText(d),d.failed]});
 }
 $('#memberLogout').onclick=logout;$('#adminLogout').onclick=logout;const headerLogout=document.getElementById('headerAdminLogout');if(headerLogout)headerLogout.onclick=logout;

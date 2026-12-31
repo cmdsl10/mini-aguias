@@ -8,7 +8,7 @@ const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
  create function auth.jwt() returns jsonb language sql as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
  create table members(id uuid primary key,full_name text,email text,birth_date date,status text default 'active',birthday_email_enabled boolean default true,email_reminders_enabled boolean default true);
- create table dues(member_id uuid,year int,status text);create table membership_payments(member_id uuid,coverage_end date);create table membership_regularizations(member_id uuid,paid_through_year int);
+ create table dues(member_id uuid,year int,status text);create table membership_payments(member_id uuid,coverage_end date,created_at timestamptz default now());create table membership_regularizations(id bigint generated always as identity,member_id uuid,paid_through_year int,created_at timestamptz default now());
  create table email_queue(id uuid primary key default gen_random_uuid(),member_id uuid,recipient_email text,email_type text,subject text,body text,status text default 'pending',scheduled_for timestamptz default now(),sent_at timestamptz,error_message text,created_at timestamptz default now(),
   check(email_type='birthday' or email_type='membership_approved' or email_type='account_invitation'),check(status='queued' or status='sent' or status='failed'));
  create function queue_today_birthday_emails(p_date date default ((now() at time zone 'Europe/Lisbon'::text))::date) returns integer language sql as 'select 0';
@@ -18,8 +18,9 @@ const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
  update members set birth_date='1980-02-29' where id='${uid(9)}';
  insert into membership_payments select id,'2026-12-31' from members where id not in ('${uid(2)}','${uid(5)}');
  insert into membership_payments values('${uid(3)}','2027-12-31');
- insert into dues values('${uid(2)}',2025,'paid'),('${uid(4)}',2027,'paid');insert into membership_regularizations values('${uid(9)}',2027);`);
+ insert into dues values('${uid(2)}',2025,'paid'),('${uid(4)}',2027,'paid');insert into membership_regularizations(member_id,paid_through_year) values('${uid(9)}',2027);`);
  await db.exec(read('supabase/migrations/20261231120000_automatic_member_emails.sql'));
+ await db.exec(read('supabase/migrations/20261231130000_due_reminders_follow_corrections.sql'));
  const val=async(q,p)=>Object.values((await db.query(q,p)).rows[0])[0];
  const who=async t=>(await db.query(`select recipient_email e from email_queue where email_type=$1 order by 1`,[t])).rows.map(r=>r.e).join(' ');
  // Aniversários: sem email, desligado, inativo e repetido ficam de fora.
@@ -39,6 +40,10 @@ const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
  // Endereço que falha sempre: três tentativas e para.
  await db.exec(`insert into members(id,full_name,email) values('${uid(10)}','Dez','s10@x.t');insert into membership_payments values('${uid(10)}','2029-12-31')`);
  for(const [d,n] of [['2030-01-01',1],['2030-01-02',1],['2030-01-03',1],['2030-01-04',0]]){assert.equal(await val(`select queue_due_reminders($1,false,'${uid(10)}')`,[d]),n);await db.exec(`update email_queue set status='failed' where recipient_email='s10@x.t'`)}
+ // Uma correção para trás anula pagamentos anteriores a ela, mas não os posteriores.
+ await db.exec(`insert into members(id,full_name,email) values('${uid(11)}','Onze','s11@x.t');insert into membership_payments values('${uid(11)}','2027-12-31','2026-01-01');insert into membership_regularizations(member_id,paid_through_year,created_at) values('${uid(11)}',2025,'2026-06-01')`);
+ const eleven=`select queue_due_reminders('2027-01-05',false,'${uid(11)}')`;await db.exec(`insert into membership_payments values('${uid(11)}','2027-06-30','2026-07-01')`);assert.equal(await val(eleven),0);
+ await db.exec(`delete from membership_payments where member_id='${uid(11)}' and created_at>'2026-06-15'`);assert.equal(await val(eleven),1);
  await assert.rejects(db.query('select admin_queue_due_reminders()'),/administradores/);
  assert.equal(await val(`select has_function_privilege('authenticated','queue_due_reminders(date,boolean,uuid)','execute')`),false);
  assert.equal(await val(`select has_function_privilege('anon','admin_queue_due_reminders(uuid)','execute')`),false);

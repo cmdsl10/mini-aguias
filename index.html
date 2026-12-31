@@ -274,7 +274,7 @@ body.js-section-nav footer{margin-top:25px}
 <div class="toolbar"><div><h3 id="memberWelcome">Bem-vindo</h3><p class="muted">Consulta do cartão e das quotas do clube.</p></div><button id="memberLogout" class="btn ghost">Terminar sessão</button></div>
 <div class="member-layout">
 <div>
-<div id="digitalCard" class="digital-card"><div class="card-top"><img class="club-logo" src="/assets/club-logo-approved.png" alt="Mini-Águias"><div><div class="card-club-name">GRUPO DESPORTIVO MINI-ÁGUIAS</div><div class="card-kicker">Cartão de sócio</div></div><div class="card-season">Cartão digital<b>2026</b></div></div><div class="card-body"><div id="cardPhotoSlot" class="photo-placeholder">👤</div><div class="card-data"><div id="cardName" class="card-name">—</div><div class="card-number-label">N.º de sócio</div><div id="cardNumber" class="card-number">—</div><div id="cardStatus" class="card-status"></div><div id="cardValidity" class="card-validity">Situação da quota a carregar…</div></div></div><div class="card-foot">Um Clube. Uma Família. Uma Paixão.</div></div>
+<div id="digitalCard" class="digital-card"><div class="card-top"><img class="club-logo" src="/assets/club-logo-approved.png" alt="Mini-Águias"><div><div class="card-club-name">GRUPO DESPORTIVO MINI-ÁGUIAS</div><div class="card-kicker">Cartão de sócio</div></div><div class="card-season">Cartão digital<b class="current-year">2026</b></div></div><div class="card-body"><div id="cardPhotoSlot" class="photo-placeholder">👤</div><div class="card-data"><div id="cardName" class="card-name">—</div><div class="card-number-label">N.º de sócio</div><div id="cardNumber" class="card-number">—</div><div id="cardStatus" class="card-status"></div><div id="cardValidity" class="card-validity">Situação da quota a carregar…</div></div></div><div class="card-foot">Um Clube. Uma Família. Uma Paixão.</div></div>
 <div class="actions"><button id="printCard" class="btn secondary">Imprimir / Guardar cartão</button></div><div class="panel mt-14"><h3>Os meus dados</h3><p class="muted">Mantém os teus contactos e fotografia atualizados.</p><form id="memberSelfEdit" class="form-grid"><label>Telefone<input name="phone"></label><label>Localidade<input name="locality"></label><label class="full">Morada<input name="address"></label><label>Código postal<input name="postal_code"></label><button class="btn primary full">Guardar dados</button><div id="memberSelfEditMsg" class="full"></div></form><label class="mt-12">Fotografia da galeria<input id="memberSelfPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="mt-8">Tirar fotografia<input id="memberSelfCameraPhoto" type="file" accept="image/*" capture="environment"></label><button id="memberSelfPhotoButton" class="btn secondary sm mt-8">Atualizar fotografia</button></div>
 </div>
 <div class="panel"><h3>Quotas</h3><div id="memberDues" class="dues-list"></div><div class="notice mt-16"><b>Pagamento online:</b> infraestrutura preparada. MB WAY/Multibanco será ativado depois de selecionado o prestador de pagamentos.</div></div>
@@ -287,7 +287,7 @@ body.js-section-nav footer{margin-top:25px}
 <div class="toolbar admin-topbar"><div><h3>Painel de administração</h3><p class="muted">Gestão do clube, épocas, plantéis e sócios.</p></div><button id="adminLogout" class="btn ghost hidden">Terminar sessão</button></div>
 <div class="panel admin-members-overview"><div class="toolbar"><div><h3>Painel de Sócios</h3><p class="muted">Dados reais importados do ficheiro de 2026.</p></div><a class="btn primary sm" href="#adminMembersSection">Ver lista de sócios</a></div></div>
 <div class="stats">
-<div class="stat"><span>Sócios ativos</span><strong id="stActive">—</strong></div><div class="stat"><span>Quotas pagas conhecidas</span><strong id="stPaid">—</strong></div><div class="stat"><span>Por atualizar</span><strong id="stUnknown">—</strong></div><div class="stat"><span>Média idades</span><strong id="stAge">—</strong></div><div class="stat"><span>Com email</span><strong id="stEmail">—</strong></div><div class="stat"><span>Com foto</span><strong id="stPhoto">—</strong></div><div class="stat"><span>Contas ativas</span><strong id="stLinked">—</strong></div>
+<div class="stat"><span>Sócios ativos</span><strong id="stActive">—</strong></div><div class="stat"><span>Quotas em dia</span><strong id="stPaid">—</strong></div><div class="stat"><span>Quotas por regularizar</span><strong id="stUnknown">—</strong></div><div class="stat"><span>Média idades</span><strong id="stAge">—</strong></div><div class="stat"><span>Com email</span><strong id="stEmail">—</strong></div><div class="stat"><span>Com foto</span><strong id="stPhoto">—</strong></div><div class="stat"><span>Contas ativas</span><strong id="stLinked">—</strong></div>
 </div>
 <div class="panel season-admin admin-feature-card">
 <div class="toolbar"><div><h3>Pedidos de inscrição de sócio</h3><p class="muted">Associa o pedido à ficha existente. Os dados pessoais enviados atualizam a ficha sem alterar nº de sócio, quotas ou conta.</p></div><span id="applicationRequestCount" class="pill orange">0 pendentes</span></div>
@@ -441,7 +441,7 @@ body.js-section-nav footer{margin-top:25px}
 <hr class="section-divider">
 <h3>Quota</h3>
 <div class="form-grid">
-<label>Tipo de pagamento<select id="quotaPaymentType"><option value="annual">Anual — 12 meses</option><option value="years">Vários anos</option><option value="months">Por meses</option></select></label>
+<label>Tipo de pagamento<select id="quotaPaymentType"><option value="annual">Anual — janeiro a dezembro</option><option value="twelve">12 meses a partir de uma data</option><option value="years">Vários anos</option><option value="months">Por meses</option></select></label>
 <label id="quotaMonthsWrap" class="hidden">Duração<select id="quotaMonths"><option value="1">1 mês</option><option value="2">2 meses</option><option value="3">3 meses</option><option value="4">4 meses</option><option value="5">5 meses</option><option value="6">6 meses</option><option value="7">7 meses</option><option value="8">8 meses</option><option value="9">9 meses</option><option value="10">10 meses</option><option value="11">11 meses</option><option value="24">2 anos</option><option value="36">3 anos</option><option value="48">4 anos</option><option value="60">5 anos</option></select></label>
 <label id="quotaYearWrap">Ano<select id="quotaCoverageYear"><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option><option value="2031">2031</option><option value="2032">2032</option></select></label>
 <label id="quotaStartWrap" class="hidden">Início da cobertura<input id="quotaCoverageStart" type="date"></label>
@@ -464,7 +464,7 @@ body.js-section-nav footer{margin-top:25px}
 </div>
 </div></div></section>
 <section id="masters-private"></section></main>
-<footer><div class="wrap footer"><div><b>Grupo Desportivo Mini-Águias</b><div class="muted-75">Azul e Amarelo</div></div><div>© 2026 Mini-Águias</div></div></footer>
+<footer><div class="wrap footer"><div><b>Grupo Desportivo Mini-Águias</b><div class="muted-75">Azul e Amarelo</div></div><div>© <span class="current-year">2026</span> Mini-Águias</div></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -478,7 +478,15 @@ const mastersInviteMode=!authLinkError&&(accessToken||authLinkType==='invite'||n
 const db=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:!mastersInviteMode,storage:window.localStorage}});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const year=new Date().getFullYear();
+// As quotas contam pela data de fim do período pago, no dia de Lisboa e sem tolerância.
+const quotaToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Lisbon'});
+const quotaDate=d=>d.split('-').reverse().join('/');
+const year=Number(quotaToday().slice(0,4));
+$$('.current-year').forEach(x=>x.textContent=year);
+if(![...$('#quotaReportYear').options].some(o=>o.value===String(year)))$('#quotaReportYear').add(new Option(year,year));
+$('#quotaReportYear').value=String(year);
+// Data de fim mais tardia entre os pagamentos e as quotas anuais antigas (só 'paid').
+function quotaCoverageEnd(payments,dues){return [...payments.map(p=>p.coverage_end),...dues.filter(d=>d.status==='paid').map(d=>d.year+'-12-31')].filter(Boolean).sort().pop()||null}
 // birth_date não é legível pela API: pedir sempre colunas explícitas.
 const PLAYER_COLUMNS='id,team_id,season_id,full_name,shirt_number,position,member_type,photo_url,bio,active,sort_order,created_at,updated_at';
 let adminMembers=[], adminDues=[], adminPayments=[], adminRegularizations=[], selectedMember=null, masterTeamId=null, publicSeasons=[], publicPlayers=[], publicSeasonPhotos=[], publicMasterGames=[], publicMasterStandings=[], adminSeasons=[], adminPlayers=[], selectedSeasonAdmin=null;
@@ -652,7 +660,7 @@ async function loadMemberPortal(user){
    if(m.photo_url){const u=await signedPhoto(m.photo_url);if(u)$('#cardPhotoSlot').outerHTML=`<img id="cardPhotoSlot" class="member-photo" src="${u}" alt="Foto do sócio">`}
  }
  const [d,pr]=await Promise.all([db.from('dues').select('*').eq('member_id',m.id).order('year',{ascending:false}),db.from('membership_payments').select('*').eq('member_id',m.id).order('coverage_end',{ascending:false})]);
- let dues=d.data||[],payments=pr.data||[];const latestPayment=payments[0];const validity=$('#cardValidity');if(validity){const today=new Date().toISOString().slice(0,10);if(latestPayment){const ok=latestPayment.coverage_end>=today;validity.className='card-validity '+(ok?'valid':'overdue');validity.textContent=(ok?'Quota válida até ':'Quota em atraso · paga até ')+new Date(latestPayment.coverage_end+'T12:00:00').toLocaleDateString('pt-PT')}else{validity.className='card-validity unknown';validity.textContent='Quota por atualizar'}};const current=dues.find(x=>x.year===year);let rows=[{year,status:current?.status||'unknown',amount:current?.amount},...dues.filter(x=>x.year!==year)].slice(0,8);
+ let dues=d.data||[],payments=pr.data||[];const validity=$('#cardValidity');if(validity){const through=quotaCoverageEnd(payments,dues),exempt=dues.some(x=>x.year===year&&x.status==='exempt');if(exempt){validity.className='card-validity valid';validity.textContent='Isento de quota em '+year}else if(through){const ok=through>=quotaToday();validity.className='card-validity '+(ok?'valid':'overdue');validity.textContent=(ok?'Quota válida até ':'Quota em atraso · paga até ')+quotaDate(through)}else{validity.className='card-validity unknown';validity.textContent='Quota por atualizar'}};const current=dues.find(x=>x.year===year);let rows=[{year,status:current?.status||'unknown',amount:current?.amount},...dues.filter(x=>x.year!==year)].slice(0,8);
  const periods=payments.length?payments.map(x=>`<div class="due-row"><div><b>${x.months_count===12?'Anual':x.months_count+' '+(x.months_count===1?'mês':'meses')}</b><div class="muted">${new Date(x.coverage_start+'T12:00:00').toLocaleDateString('pt-PT')} — ${new Date(x.coverage_end+'T12:00:00').toLocaleDateString('pt-PT')}</div></div><div><span class="pill green">Pago</span></div></div>`).join(''):'';
  $('#memberDues').innerHTML=periods||rows.map(x=>`<div class="due-row"><div><b>${x.year}</b>${x.amount>0?` · ${Number(x.amount).toFixed(2)} €`:''}</div><div>${dueLabel(x.status)}</div></div>`).join('');
 }
@@ -670,8 +678,10 @@ async function loadAdmin(keepSelectedId=null){
  const failed=critical.filter(([,r])=>r.error);
  if(failed.length){console.error('Admin load errors',failed.map(([name,r])=>({name,error:r.error})));const box=$('#membersBody');if(box)box.innerHTML=`<tr><td colspan="5"><div class="notice">Não foi possível carregar todos os dados administrativos. Atualiza a página; se continuar, termina a sessão e entra novamente.</div></td></tr>`;}
  adminMembers=m.data||[];adminDues=d.data||[];adminPayments=pay.data||[];adminSeasons=se.data||[];adminPlayers=pl.data||[];const st=(s.data||[])[0]||{};
- $('#stActive').textContent=st.active_members??0;$('#stPaid').textContent=`${st.dues_paid??0} (${st.paid_percentage_known??0}%)`;$('#stUnknown').textContent=st.dues_unknown??0;$('#stAge').textContent=st.average_age?st.average_age+' anos':'—';$('#stEmail').textContent=st.members_with_email??0;$('#stPhoto').textContent=st.members_with_photo??0;$('#stLinked').textContent=st.linked_accounts??0;
- $('#coverageText').textContent=`Cobertura das quotas de ${year}: ${st.records_coverage_percentage??0}% dos sócios ativos têm estado registado.`;
+ $('#stActive').textContent=st.active_members??0;$('#stAge').textContent=st.average_age?st.average_age+' anos':'—';$('#stEmail').textContent=st.members_with_email??0;$('#stPhoto').textContent=st.members_with_photo??0;$('#stLinked').textContent=st.linked_accounts??0;
+ const quotaRows=quotaReportRows(year),quotaOk=quotaRows.filter(x=>x.paid).length,quotaPct=quotaRows.length?Math.round(quotaOk*100/quotaRows.length):0;
+ $('#stPaid').textContent=`${quotaOk} (${quotaPct}%)`;$('#stUnknown').textContent=quotaRows.length-quotaOk;
+ $('#coverageText').textContent=`Quotas de ${year}: ${quotaOk} de ${quotaRows.length} sócios ativos em dia (${quotaPct}%).`;
  renderMemberTable(adminMembers);renderQuotaGenderQuick();renderQuotaReport($('#quotaReportYear')?.value||year);renderBirthdays(b.data||[]);renderAdminSeasons();renderAdminGallery(ga.data||[]);renderAdminFishing(fi.data||[]);renderAdminClubHistory(ch.data);renderEmailRequests(er.data||[]);renderApplicationRequests(apps.data||[]);renderAdminGames(games.data||[]);
  if(keepSelectedId && adminMembers.some(x=>x.id===keepSelectedId)) await selectMember(keepSelectedId);
 }
@@ -713,29 +723,32 @@ function quotaExpectedForMember(m,y){
 }
 function quotaPaymentAmountInYear(p,y){
  if(!p.coverage_start||!p.coverage_end)return 0;
- const ys=y+'-01-01',ye=y+'-12-31';if(p.coverage_end<ys||p.coverage_start>ye)return 0;
- const amount=Number(p.amount||0),months=Number(p.months_count||0);
- if(!amount||!months)return 0;
- let covered=0;
- for(let month=1;month<=12;month++){
-  const mm=String(month).padStart(2,'0'),first=y+'-'+mm+'-01',last=new Date(y,month,0).toISOString().slice(0,10);
-  if(p.coverage_start<=last&&p.coverage_end>=first)covered++;
- }
- return amount*(covered/months);
+ const month=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7))-1,start=month(p.coverage_start),end=month(p.coverage_end);
+ const covered=Math.min(end,y*12+11)-Math.max(start,y*12)+1;
+ return covered>0?Number(p.amount||0)*covered/(end-start+1):0;
+}
+// Única fonte do relatório, do Excel e dos totais do topo.
+function quotaReportRows(y){
+ return adminMembers.filter(m=>m.status==='active').map(m=>{
+  const legacy=adminDues.find(d=>d.member_id===m.id&&Number(d.year)===y&&d.status==='paid');
+  const pays=adminPayments.filter(p=>p.member_id===m.id&&p.coverage_start<=y+'-12-31'&&p.coverage_end>=y+'-01-01');
+  const amount=pays.length?pays.reduce((s,p)=>s+quotaPaymentAmountInYear(p,y),0):Number(legacy?.amount||0);
+  const status=quotaYearStatus(m,y),through=quotaPaidThrough(m),paid=status==='paid'||status==='exempt',expected=status==='exempt'?0:quotaExpectedForMember(m,y);
+  const settled=status==='exempt'||(through!==null&&through>=y+'-12-31');
+  return {m,status,through,paid,amount,expected,outstanding:settled?0:Math.max(0,expected-amount)};
+ });
+}
+const quotaFilterRows=rows=>rows.filter(r=>quotaReportFilter==='all'||(quotaReportFilter==='paid'?r.paid:!r.paid));
+function quotaRowState(r,y){
+ if(r.status==='exempt')return 'Isento';
+ if(r.through&&r.through>=y+'-01-01'&&r.through<y+'-12-31')return 'Pago até '+quotaDate(r.through);
+ return r.paid?'Pago':'Por pagar';
 }
 function renderQuotaReport(reportYear){
- const y=Number(reportYear||year),active=adminMembers.filter(m=>m.status==='active'),rows=active.map(m=>{
-  const legacy=adminDues.find(d=>d.member_id===m.id&&Number(d.year)===y&&d.status==='paid');
-  const pays=adminPayments.filter(p=>p.member_id===m.id&&p.coverage_start&&p.coverage_end&&p.coverage_start<=y+'-12-31'&&p.coverage_end>=y+'-01-01');
-  const periodAmount=pays.reduce((s,p)=>s+quotaPaymentAmountInYear(p,y),0);
-  const legacyAmount=legacy&&!pays.length?Number(legacy.amount||0):0;
-  const amount=periodAmount+legacyAmount,expected=quotaExpectedForMember(m,y);
-  const paid=quotaYearStatus(m,y)==='paid'||(quotaPaidThroughYear(m)===null&&(pays.length>0||!!legacy));
-  return {m,paid,amount,expected,outstanding:paid?0:Math.max(0,expected-amount)};
- });
- const paid=rows.filter(r=>r.paid),total=rows.reduce((s,r)=>s+r.amount,0),expected=rows.reduce((s,r)=>s+r.expected,0),outstanding=rows.reduce((s,r)=>s+r.outstanding,0),shown=rows.filter(r=>quotaReportFilter==='all'||(quotaReportFilter==='paid'?r.paid:!r.paid));
- $('#qrActive').textContent=active.length;$('#qrPaid').textContent=paid.length;$('#qrUnpaid').textContent=active.length-paid.length;$('#qrPct').textContent=active.length?Math.round(paid.length*100/active.length)+'%':'0%';$('#qrTotal').textContent=total.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});$('#qrAverage').textContent=(paid.length?total/paid.length:0).toLocaleString('pt-PT',{style:'currency',currency:'EUR'});$('#qrExpected').textContent=expected.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});$('#qrOutstanding').textContent=outstanding.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
- $('#quotaReportBody').innerHTML=shown.map(r=>`<tr><td>${r.m.member_number??'—'}</td><td>${esc(r.m.full_name)}</td><td>${r.paid?'<span class="pill green">Pago</span>':'<span class="pill orange">Por pagar</span>'}</td><td>${r.amount.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})}</td></tr>`).join('');
+ const y=Number(reportYear||year),rows=quotaReportRows(y);
+ const paid=rows.filter(r=>r.paid),total=rows.reduce((s,r)=>s+r.amount,0),expected=rows.reduce((s,r)=>s+r.expected,0),outstanding=rows.reduce((s,r)=>s+r.outstanding,0),shown=quotaFilterRows(rows);
+ $('#qrActive').textContent=rows.length;$('#qrPaid').textContent=paid.length;$('#qrUnpaid').textContent=rows.length-paid.length;$('#qrPct').textContent=rows.length?Math.round(paid.length*100/rows.length)+'%':'0%';$('#qrTotal').textContent=total.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});$('#qrAverage').textContent=(paid.length?total/paid.length:0).toLocaleString('pt-PT',{style:'currency',currency:'EUR'});$('#qrExpected').textContent=expected.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});$('#qrOutstanding').textContent=outstanding.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
+ $('#quotaReportBody').innerHTML=shown.map(r=>`<tr><td>${r.m.member_number??'—'}</td><td>${esc(r.m.full_name)}</td><td><span class="pill ${r.paid?'green':'orange'}">${quotaRowState(r,y)}</span></td><td>${r.amount.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})}</td></tr>`).join('');
  document.querySelectorAll('.quota-report-filter').forEach(b=>b.classList.toggle('active',b.dataset.filter===quotaReportFilter));
 }
 $('#quotaReportYear').onchange=e=>renderQuotaReport(e.target.value);
@@ -746,8 +759,8 @@ $('#quotaReportPrint').onclick=()=>{
  w.document.close();setTimeout(()=>{w.focus();w.print()},250);
 };
 $('#quotaReportExport').onclick=()=>{
- const y=Number($('#quotaReportYear').value),active=adminMembers.filter(m=>m.status==='active'),rows=active.map(m=>{const legacy=adminDues.find(d=>d.member_id===m.id&&Number(d.year)===y&&d.status==='paid'),pays=adminPayments.filter(p=>p.member_id===m.id&&p.coverage_start&&p.coverage_end&&p.coverage_start<=y+'-12-31'&&p.coverage_end>=y+'-01-01'),paid=!!legacy||pays.length>0,amount=pays.reduce((s,p)=>s+Number(p.amount||0),0)+(legacy&&!pays.length?Number(legacy.amount||0):0);return {'Nº de sócio':m.member_number,'Nome':m.full_name,'Estado':paid?'Pago':'Por pagar','Valor registado (€)':amount}}).filter(r=>quotaReportFilter==='all'||(quotaReportFilter==='paid'?r.Estado==='Pago':r.Estado==='Por pagar'));
- const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:12},{wch:34},{wch:14},{wch:20}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Quotas '+y);XLSX.writeFile(wb,`Mini-Aguias_Relatorio_Quotas_${y}.xlsx`);
+ const y=Number($('#quotaReportYear').value),rows=quotaFilterRows(quotaReportRows(y)).map(r=>({'Nº de sócio':r.m.member_number,'Nome':r.m.full_name,'Estado':quotaRowState(r,y),'Pago até':r.through?quotaDate(r.through):'','Valor registado (€)':Number(r.amount.toFixed(2))}));
+ const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:12},{wch:34},{wch:20},{wch:12},{wch:20}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Quotas '+y);XLSX.writeFile(wb,`Mini-Aguias_Relatorio_Quotas_${y}.xlsx`);
 };
 function renderApplicationRequests(items){
  const box=$('#adminApplicationRequests'),count=$('#applicationRequestCount');if(!box)return;
@@ -863,25 +876,38 @@ $('#saveNextGamePoster').onclick=async()=>{
 };
 
 function quotaRegularization(memberId){return adminRegularizations.find(x=>x.member_id===memberId)}
-function quotaPaidThroughYear(m){
- const manual=quotaRegularization(m.id);
- if(manual)return Number(manual.paid_through_year);
- const payments=adminPayments.filter(p=>p.member_id===m.id&&p.coverage_end);
- if(!payments.length)return null;
- return Math.max(...payments.map(p=>Number(String(p.coverage_end).slice(0,4))));
+// 'AAAA-MM-DD' do último dia pago, ou null. Uma correção substitui o que existia antes dela; pagamentos posteriores contam.
+function quotaPaidThrough(m){
+ const manual=quotaRegularization(m.id),payments=adminPayments.filter(p=>p.member_id===m.id);
+ if(manual)return quotaCoverageEnd(payments.filter(p=>new Date(p.created_at)>new Date(manual.created_at)),[{year:manual.paid_through_year,status:'paid'}]);
+ return quotaCoverageEnd(payments,adminDues.filter(d=>d.member_id===m.id));
 }
+function quotaPaidThroughYear(m){const through=quotaPaidThrough(m);return through===null?null:Number(through.slice(0,4))}
+// Com pagamentos ou correção, o estado já não se altera pelos botões anuais.
+function quotaLocked(m){return !!quotaRegularization(m.id)||adminPayments.some(p=>p.member_id===m.id)}
 function quotaYearStatus(m,y){
  const joined=m.joined_at?Number(String(m.joined_at).slice(0,4)):null;
- const known=adminDues.filter(d=>d.member_id===m.id).map(d=>Number(d.year));
+ const dues=adminDues.filter(d=>d.member_id===m.id),known=dues.map(d=>Number(d.year));
  const earliest=joined??(known.length?Math.min(...known):null);
  if(earliest!==null&&y<earliest)return 'not_member';
- const through=quotaPaidThroughYear(m);
- if(through!==null)return y<=through?'paid':'pending';
- return adminDues.find(d=>d.member_id===m.id&&Number(d.year)===y)?.status||'unknown';
+ const due=dues.find(d=>Number(d.year)===y)?.status,through=quotaPaidThrough(m),today=quotaToday();
+ if(due==='exempt')return 'exempt';
+ // No ano em curso conta o dia de hoje; nos outros, o ano tem de estar pago até ao fim.
+ if(through!==null)return through>=(y===Number(today.slice(0,4))?today:y+'-12-31')?'paid':'pending';
+ return due||'unknown';
+}
+function quotaPill(m){
+ const through=quotaPaidThrough(m),status=quotaYearStatus(m,year);
+ if(through===null||status==='exempt')return dueLabel(status==='not_member'?'unknown':status);
+ return through>=quotaToday()?'<span class="pill green">Pago até '+quotaDate(through)+'</span>':'<span class="pill orange">Em atraso · pago até '+quotaDate(through)+'</span>';
+}
+function quotaYearLabel(m,y){
+ const status=quotaYearStatus(m,y),through=quotaPaidThrough(m);
+ if(['paid','pending'].includes(status)&&through&&through>=y+'-01-01'&&through<y+'-12-31')return '<span class="pill '+(status==='paid'?'green':'orange')+'">Pago até '+quotaDate(through)+'</span>';
+ return dueLabel(status);
 }
 function currentDue(memberId){return adminDues.find(x=>x.member_id===memberId&&x.year===year)}
-function renderMemberTable(list){$('#membersBody').innerHTML=list.map(m=>{const d=currentDue(m.id),p=adminPayments.find(x=>x.member_id===m.id),today=new Date().toISOString().slice(0,10);const manual=quotaRegularization(m.id),through=quotaPaidThroughYear(m);
- const quota=through!==null?'<span class="pill '+(through>=year?'green':'orange')+'">Regularizado até 31/12/'+through+'</span>':dueLabel(d?.status||'unknown');return `<tr class="member-row" data-id="${m.id}"><td>${m.member_number??'—'}</td><td>${esc(m.full_name)}${m.former_member_number&&m.member_number==null?` <span class="pill gray">Antigo sócio nº ${m.former_member_number}</span>`:''}</td><td>${m.email?esc(m.email):'<span class="pill orange">Em falta</span>'}</td><td>${quota}</td><td>${m.user_id?'<span class="pill green">Ativa</span>':'<span class="pill gray">Sem conta</span>'}</td></tr>`}).join('');$$('.member-row').forEach(r=>r.onclick=()=>selectMember(r.dataset.id))}
+function renderMemberTable(list){$('#membersBody').innerHTML=list.map(m=>{const quota=quotaPill(m);return `<tr class="member-row" data-id="${m.id}"><td>${m.member_number??'—'}</td><td>${esc(m.full_name)}${m.former_member_number&&m.member_number==null?` <span class="pill gray">Antigo sócio nº ${m.former_member_number}</span>`:''}</td><td>${m.email?esc(m.email):'<span class="pill orange">Em falta</span>'}</td><td>${quota}</td><td>${m.user_id?'<span class="pill green">Ativa</span>':'<span class="pill gray">Sem conta</span>'}</td></tr>`}).join('');$$('.member-row').forEach(r=>r.onclick=()=>selectMember(r.dataset.id))}
 $('#memberSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();renderMemberTable(adminMembers.filter(m=>!q||String(m.member_number||'').includes(q)||m.full_name.toLowerCase().includes(q)))});
 $('#insertMemberForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),n=Number(f.get('member_number')),name=String(f.get('full_name')||'').trim(),gender=String(f.get('gender')||'');if(!n||!name)return;const occupied=adminMembers.find(x=>x.member_number===n);const question=occupied?`O nº ${n} pertence atualmente a ${occupied.full_name}. Ao inserir o novo sócio, este e todos os seguintes avançam um número. Continuar?`:`Adicionar ${name} como sócio nº ${n}?`;if(!confirm(question))return;msg($('#insertMemberMsg'),'A guardar...');const r=await db.rpc('admin_insert_member_at_number',{p_member_number:n,p_full_name:name});if(r.error){msg($('#insertMemberMsg'),r.error.message,'error');return}if(gender&&r.data){const g=await db.from('members').update({gender,account_enabled:true,updated_at:new Date().toISOString()}).eq('id',r.data);if(g.error){msg($('#insertMemberMsg'),'Sócio criado, mas não foi possível guardar o sexo: '+g.error.message,'error');await loadAdmin(r.data);return}}e.target.reset();msg($('#insertMemberMsg'),`Sócio adicionado no nº ${n}. Numeração seguinte reajustada.`,'success');await loadAdmin(r.data)});
 
@@ -891,14 +917,13 @@ async function selectMember(id){
  const f=$('#memberEditForm');for(const k of ['id','member_number','full_name','email','phone','birth_date','joined_at','gender','locality','address','postal_code','status']){if(f.elements[k])f.elements[k].value=selectedMember[k]??''} f.elements.account_enabled.checked=!!selectedMember.account_enabled;f.elements.card_enabled.checked=!!selectedMember.card_enabled;f.elements.email_reminders_enabled.checked=selectedMember.email_reminders_enabled!==false;f.elements.birthday_email_enabled.checked=!!selectedMember.birthday_email_enabled;
  $('#adminPhotoSlot').innerHTML='<div class="photo-placeholder">👤</div>';if(selectedMember.photo_url){const u=await signedPhoto(selectedMember.photo_url);if(u)$('#adminPhotoSlot').innerHTML=`<img class="profile-photo" src="${u}" alt="">`}
  $('#adminCardPreview').classList.add('hidden');msg($('#editorMsg'),'');msg($('#quotaMsg'),'');$('#quotaCoverageStart').value=new Date().toISOString().slice(0,10);$('#quotaCoverageYear').value=String(year);$('#quotaPaymentType').value='annual';quotaPaymentUi();
- const pr=await db.from('membership_payments').select('coverage_start,coverage_end,months_count,payment_type').eq('member_id',selectedMember.id).order('coverage_end',{ascending:false}).limit(1);
- const p=pr.data?.[0],manual=quotaRegularization(selectedMember.id),through=quotaPaidThroughYear(selectedMember);
- $('#quotaCoverageStatus').innerHTML=through!==null?'<span class="pill green">Regularizado até 31/12/'+through+'</span>'+(manual?'<span class="muted"> (correção administrativa)</span>':''):'<span class="muted">Sem período regularizado conhecido.</span>';
+ const manual=quotaRegularization(selectedMember.id),through=quotaPaidThroughYear(selectedMember);
+ $('#quotaCoverageStatus').innerHTML=through!==null?quotaPill(selectedMember)+(manual?'<span class="muted"> (correção administrativa)</span>':''):'<span class="muted">Sem período regularizado conhecido.</span>';
  $('#quotaPaidThroughYear').value=through??year;
- $$('.qbtn').forEach(b=>b.disabled=through!==null);
+ $$('.qbtn').forEach(b=>b.disabled=quotaLocked(selectedMember));
  $('#quotaCorrectionReason').value='';
  const first=selectedMember.joined_at?Number(String(selectedMember.joined_at).slice(0,4)):(adminDues.filter(d=>d.member_id===selectedMember.id).length?Math.min(...adminDues.filter(d=>d.member_id===selectedMember.id).map(d=>Number(d.year))):year);
- const duesYears=Array.from({length:Math.max(0,Math.min(2100,Math.max(year,through??year))-first+1)},(_,i)=>first+i).map(y=>'<div class="due-row"><b>Quota '+y+'</b><div>'+(quotaYearStatus(selectedMember,y)==='paid'?dueLabel('paid'):dueLabel(quotaYearStatus(selectedMember,y)))+'</div></div>').join('');
+ const duesYears=Array.from({length:Math.max(0,Math.min(2100,Math.max(year,through??year))-first+1)},(_,i)=>first+i).map(y=>'<div class="due-row"><b>Quota '+y+'</b><div>'+quotaYearLabel(selectedMember,y)+'</div></div>').join('');
  $('#quotaYearHistory').innerHTML='<div class="muted"><b>Histórico por ano</b></div>'+(selectedMember.joined_at?'':'<p class="muted">Data de admissão desconhecida. Confirma-a na ficha para apresentar todos os anos desde a entrada.</p>')+duesYears+
  (adminRegularizations.filter(x=>x.member_id===selectedMember.id).length?'<details><summary>Histórico de correções</summary>'+adminRegularizations.filter(x=>x.member_id===selectedMember.id).map(x=>'<div class="due-row"><span>Até '+x.paid_through_year+' · '+esc(x.reason)+'</span><span class="muted">'+new Date(x.created_at).toLocaleDateString('pt-PT')+'</span></div>').join('')+'</details>':'');
  await loadMemberHistory(selectedMember.id);
@@ -916,8 +941,8 @@ $('#deleteMember').onclick=async()=>{if(!selectedMember)return;const member={...
 $('#uploadPhoto').onclick=async()=>{if(!selectedMember)return;const file=$('#photoInput').files[0]||$('#photoCameraInput').files[0];if(!file){msg($('#editorMsg'),'Escolhe primeiro uma fotografia.','error');return}const ext=(file.name.split('.').pop()||'jpg').toLowerCase();const path=`${selectedMember.id}/profile.${ext}`;const u=await db.storage.from('member-photos').upload(path,file,{upsert:true,contentType:file.type});if(u.error){msg($('#editorMsg'),u.error.message,'error');return}const r=await db.from('members').update({photo_url:path,updated_at:new Date().toISOString()}).eq('id',selectedMember.id);msg($('#editorMsg'),r.error?r.error.message:'Fotografia guardada.','success');if(!r.error)await loadAdmin(selectedMember.id)};
 function memberAgeOn(m,dateStr){if(!m?.birth_date)return null;const b=new Date(m.birth_date+'T12:00:00'),d=new Date(dateStr+'T12:00:00');let a=d.getFullYear()-b.getFullYear();if(d.getMonth()<b.getMonth()||(d.getMonth()===b.getMonth()&&d.getDate()<b.getDate()))a--;return a}
 function quotaMonthlyRate(m,dateStr){const a=memberAgeOn(m,dateStr);if(a!==null&&a<18)return {rate:.50,label:'Criança (menos de 18 anos)'};if(a!==null&&a>=67)return {rate:.75,label:'67 anos ou mais'};if(m?.gender==='female')return {rate:.75,label:'Mulher adulta'};if(m?.gender==='male')return {rate:1,label:'Homem adulto'};return {rate:null,label:'Define primeiro o sexo na ficha para calcular a quota'};}
-function updateQuotaRateInfo(){if(!selectedMember)return;const t=$('#quotaPaymentType').value,annualYear=Number($('#quotaCoverageYear').value||year),start=t==='annual'?annualYear+'-01-01':($('#quotaCoverageStart').value||new Date().toISOString().slice(0,10)),q=quotaMonthlyRate(selectedMember,start),months=t==='annual'?12:Number($('#quotaMonths').value||1),box=$('#quotaRateInfo');box.innerHTML=q.rate===null?'<b>Valor:</b> '+esc(q.label):'<b>'+esc(q.label)+'</b> · '+q.rate.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})+'/mês · Total do período: <b>'+(q.rate*months).toLocaleString('pt-PT',{style:'currency',currency:'EUR'})+'</b>'}
-function quotaPaymentUi(){const t=$('#quotaPaymentType').value,w=$('#quotaMonthsWrap'),s=$('#quotaMonths');w.classList.toggle('hidden',t==='annual');$('#quotaYearWrap').classList.toggle('hidden',t!=='annual');$('#quotaStartWrap').classList.toggle('hidden',t==='annual');[...s.options].forEach(o=>o.hidden=t==='years'?Number(o.value)<24:Number(o.value)>11);if(t==='years')s.value='24';else if(t==='months'&&Number(s.value)>11)s.value='1';$('#quotaHelp').textContent=t==='annual'?'No pagamento anual, seleciona o ano da quota.':t==='years'?'Seleciona a data a partir da qual começa o período pago e o número de anos.':'Seleciona a data a partir da qual começam os meses pagos.';updateQuotaRateInfo()}$('#quotaPaymentType').onchange=quotaPaymentUi;$('#quotaCoverageYear').onchange=updateQuotaRateInfo;$('#quotaCoverageStart').onchange=updateQuotaRateInfo;$('#quotaMonths').onchange=updateQuotaRateInfo;
+function updateQuotaRateInfo(){if(!selectedMember)return;const t=$('#quotaPaymentType').value,annualYear=Number($('#quotaCoverageYear').value||year),start=t==='annual'?annualYear+'-01-01':($('#quotaCoverageStart').value||new Date().toISOString().slice(0,10)),q=quotaMonthlyRate(selectedMember,start),months=t==='annual'||t==='twelve'?12:Number($('#quotaMonths').value||1),box=$('#quotaRateInfo');box.innerHTML=q.rate===null?'<b>Valor:</b> '+esc(q.label):'<b>'+esc(q.label)+'</b> · '+q.rate.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})+'/mês · Total do período: <b>'+(q.rate*months).toLocaleString('pt-PT',{style:'currency',currency:'EUR'})+'</b>'}
+function quotaPaymentUi(){const t=$('#quotaPaymentType').value,w=$('#quotaMonthsWrap'),s=$('#quotaMonths');w.classList.toggle('hidden',t==='annual'||t==='twelve');$('#quotaYearWrap').classList.toggle('hidden',t!=='annual');$('#quotaStartWrap').classList.toggle('hidden',t==='annual');[...s.options].forEach(o=>o.hidden=t==='years'?Number(o.value)<24:Number(o.value)>11);if(t==='years')s.value='24';else if(t==='months'&&Number(s.value)>11)s.value='1';$('#quotaHelp').textContent=t==='annual'?'No pagamento anual, seleciona o ano da quota.':t==='twelve'?'Seleciona a data em que começam os 12 meses. Ex.: 01/05/2026 fica pago até 30/04/2027.':t==='years'?'Seleciona a data a partir da qual começa o período pago e o número de anos.':'Seleciona a data a partir da qual começam os meses pagos.';updateQuotaRateInfo()}$('#quotaPaymentType').onchange=quotaPaymentUi;$('#quotaCoverageYear').onchange=updateQuotaRateInfo;$('#quotaCoverageStart').onchange=updateQuotaRateInfo;$('#quotaMonths').onchange=updateQuotaRateInfo;
 $('#saveQuotaCorrection').onclick=async()=>{
  if(!selectedMember)return;
  const y=Number($('#quotaPaidThroughYear').value),reason=$('#quotaCorrectionReason').value.trim(),joined=selectedMember.joined_at?Number(String(selectedMember.joined_at).slice(0,4)):null;
@@ -932,16 +957,16 @@ $('#saveQuotaCorrection').onclick=async()=>{
 };
 $('#saveQuotaPayment').onclick=async()=>{
  if(!selectedMember)return;
- const type=$('#quotaPaymentType').value,annualYear=Number($('#quotaCoverageYear').value||year),start=type==='annual'?annualYear+'-01-01':($('#quotaCoverageStart').value||new Date().toISOString().slice(0,10)),months=type==='annual'?12:Number($('#quotaMonths').value||1);
+ const type=$('#quotaPaymentType').value,annualYear=Number($('#quotaCoverageYear').value||year),start=type==='annual'?annualYear+'-01-01':($('#quotaCoverageStart').value||new Date().toISOString().slice(0,10)),months=type==='annual'||type==='twelve'?12:Number($('#quotaMonths').value||1);
  const s=new Date(start+'T12:00:00'),end=new Date(s);end.setMonth(end.getMonth()+months);end.setDate(end.getDate()-1);
- const qr=quotaMonthlyRate(selectedMember,start);if(qr.rate===null){msg($('#quotaMsg'),'Define primeiro o sexo na ficha do sócio para calcular corretamente o valor da quota.','error');return}const payload={member_id:selectedMember.id,coverage_start:start,coverage_end:end.toISOString().slice(0,10),payment_type:type==='years'?'months':type,months_count:months,amount:Number((qr.rate*months).toFixed(2)),paid_at:new Date().toISOString().slice(0,10)};
+ const qr=quotaMonthlyRate(selectedMember,start);if(qr.rate===null){msg($('#quotaMsg'),'Define primeiro o sexo na ficha do sócio para calcular corretamente o valor da quota.','error');return}const payload={member_id:selectedMember.id,coverage_start:start,coverage_end:end.toISOString().slice(0,10),payment_type:type==='annual'?'annual':'months',months_count:months,amount:Number((qr.rate*months).toFixed(2)),paid_at:new Date().toISOString().slice(0,10)};
  const btn=$('#saveQuotaPayment');btn.disabled=true;
  const r=await db.from('membership_payments').insert(payload);
  if(r.error){btn.disabled=false;msg($('#quotaMsg'),r.error.message,'error');return}
  const legacy=currentDue(selectedMember.id);if(type==='annual'||type==='years'){await db.from('dues').upsert({member_id:selectedMember.id,year:new Date(start+'T12:00:00').getFullYear(),status:'paid',amount:payload.amount,paid_at:payload.paid_at},{onConflict:'member_id,year'})}
  await loadAdmin(selectedMember.id);btn.disabled=false;msg($('#quotaMsg'),`Pagamento registado: ${months} ${months===1?'mês':'meses'}, de ${start} a ${payload.coverage_end}.`,'success')
 };
-$$('.qbtn').forEach(b=>b.onclick=async()=>{if(!selectedMember)return;if(quotaPaidThroughYear(selectedMember)!==null){msg($('#quotaMsg'),'Para corrigir quotas já regularizadas utiliza a opção «Guardar correção».','error');return}const status=b.dataset.q;const existing=currentDue(selectedMember.id);let r;if(status==='unknown'){r=existing?await db.from('dues').delete().eq('id',existing.id):{error:null}}else{r=await db.from('dues').upsert({member_id:selectedMember.id,year,status,amount:existing?.amount||0,paid_at:status==='paid'?new Date().toISOString().slice(0,10):null},{onConflict:'member_id,year'})}msg($('#quotaMsg'),r.error?r.error.message:'Estado da quota atualizado.',r.error?'error':'success');if(!r.error)await loadAdmin(selectedMember.id)});
+$$('.qbtn').forEach(b=>b.onclick=async()=>{if(!selectedMember)return;if(quotaLocked(selectedMember)){msg($('#quotaMsg'),'Para corrigir quotas já regularizadas utiliza a opção «Guardar correção».','error');return}const status=b.dataset.q;const existing=currentDue(selectedMember.id);let r;if(status==='unknown'){r=existing?await db.from('dues').delete().eq('id',existing.id):{error:null}}else{r=await db.from('dues').upsert({member_id:selectedMember.id,year,status,amount:existing?.amount||0,paid_at:status==='paid'?new Date().toISOString().slice(0,10):null},{onConflict:'member_id,year'})}msg($('#quotaMsg'),r.error?r.error.message:'Estado da quota atualizado.',r.error?'error':'success');if(!r.error)await loadAdmin(selectedMember.id)});
 $('#previewCard').onclick=async()=>{if(!selectedMember)return;let photo='';if(selectedMember.photo_url){const u=await signedPhoto(selectedMember.photo_url);if(u)photo=`<img class="member-photo" src="${u}">`}if(!photo)photo='<div class="photo-placeholder">👤</div>';$('#adminCardPreview').innerHTML=`<div class="digital-card"><div class="card-top"><img src="${LOGO}"><div><b>G.D. MINI-ÁGUIAS</b><div class="card-kicker">CARTÃO DE SÓCIO</div></div></div><div class="card-body">${photo}<div><div class="card-name">${esc(selectedMember.full_name)}</div><div class="card-number">Sócio nº ${selectedMember.member_number??'—'}</div></div></div><div class="card-foot">Cartão digital • Uso pessoal</div></div>`;$('#adminCardPreview').classList.remove('hidden')};
 async function accessRequest(body,name='invite-masters-player'){const r=await db.functions.invoke(name,{body});if(!r.error)return r.data;let detail;try{detail=(await r.error.context.json()).error}catch(_){/* Resposta sem JSON. */}throw Error(detail||r.error.message)}
 async function accessMessage(name,area,url,email,body){const {link}=await accessRequest({...body,action:'link'});return `Olá ${name}! Para entrares na ${area} dos Mini-Águias:\n1. Abre este link e escolhe a tua palavra-passe:\n${link}\n2. Depois entras sempre em ${url} com o email ${email}.\n\nO link é pessoal, só funciona uma vez e expira em pouco tempo.`}

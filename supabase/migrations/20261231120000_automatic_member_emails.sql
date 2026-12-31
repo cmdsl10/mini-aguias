@@ -33,7 +33,7 @@ begin
  get diagnostics n=row_count; return n;
 end $$;
 
--- Só avisa quem tem pelo menos uma quota paga conhecida e nenhum registo que cubra o ano corrente.
+-- Só avisa quem tem pelo menos uma quota paga conhecida e nenhum registo que cubra a data do aviso (um mês pago não conta como o ano inteiro).
 -- Quem não tem registo nenhum fica de fora: o clube não sabe se deve.
 create function public.queue_due_reminders(p_date date default (now() at time zone 'Europe/Lisbon')::date,p_manual boolean default false,p_member uuid default null)
 returns integer language plpgsql security definer set search_path='public' as $$
@@ -48,11 +48,11 @@ begin
   'queued',now()
  from members m
  cross join lateral (select greatest(
-   (select max(r.paid_through_year) from membership_regularizations r where r.member_id=m.id),
-   (select max(extract(year from p.coverage_end))::int from membership_payments p where p.member_id=m.id),
-   (select max(d.year) from dues d where d.member_id=m.id and d.status in ('paid','exempt'))) as until) paid
+   (select make_date(max(r.paid_through_year),12,31) from membership_regularizations r where r.member_id=m.id),
+   (select max(p.coverage_end) from membership_payments p where p.member_id=m.id),
+   (select make_date(max(d.year),12,31) from dues d where d.member_id=m.id and d.status in ('paid','exempt'))) as until) paid
  where m.status='active' and m.email_reminders_enabled and nullif(trim(m.email),'') is not null
-  and (p_member is null or m.id=p_member) and paid.until<y
+  and (p_member is null or m.id=p_member) and paid.until<p_date
   and not exists(select 1 from email_queue q where q.member_id=m.id and q.email_type='dues_reminder' and q.status<>'failed' and q.created_at>now()-interval '30 days')
  on conflict do nothing;
  get diagnostics n=row_count; return n;

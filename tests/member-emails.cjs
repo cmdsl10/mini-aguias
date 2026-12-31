@@ -29,6 +29,9 @@ const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
  // Quotas: só nas datas; 5 não tem pagamentos conhecidos, 3, 4 e 9 têm 2027 em dia.
  for(const d of ['2027-01-01','2027-01-14','2027-01-19','2027-02-15'])assert.equal(await val(`select queue_due_reminders($1)`,[d]),0);
  assert.equal(await val(`select queue_due_reminders('2027-01-16')`),2);assert.equal(await who('dues_reminder'),'s1@x.t s2@x.t');assert.equal(await val(`select queue_due_reminders('2027-01-17')`),0);
+ // Quem só pagou janeiro é avisado em março, não em janeiro.
+ await db.exec(`insert into membership_payments values('${uid(5)}','2027-01-31')`);
+ assert.equal(await val(`select queue_due_reminders('2027-01-16',false,'${uid(5)}')`),0);assert.equal(await val(`select queue_due_reminders('2027-03-15',false,'${uid(5)}')`),1);
  await assert.rejects(db.query('select admin_queue_due_reminders()'),/administradores/);
  assert.equal(await val(`select has_function_privilege('authenticated','queue_due_reminders(date,boolean,uuid)','execute')`),false);
  assert.equal(await val(`select has_function_privilege('anon','admin_queue_due_reminders(uuid)','execute')`),false);

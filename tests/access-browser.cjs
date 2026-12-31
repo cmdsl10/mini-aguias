@@ -124,5 +124,11 @@ window.supabase={createClient:(u,k,o)=>{S.detect=o.auth.detectSessionInUrl;
  await p.getByRole('button',{name:'Reenviar por email'}).click(); await sees(p,'Convite enviado para teste.');
  assert.deepEqual(await p.evaluate(()=>S.calls.filter(c=>c[0]==='invite-masters-player').at(-1)[1].body),{player_id:'p2'}); if(process.env.SHOT)await p.locator('.masters-email-panel').last().screenshot({path:process.env.SHOT}); await done(p);
 
+ // Emails do clube: o teste não toca na fila e os avisos de quota pedem confirmação antes de enviar.
+ p = await open('#admin',{user:{...user,app_metadata:{role:'admin'}}});
+ await p.evaluate(()=>{window.sent=[];window.fetch=async(u,o)=>{sent.push(JSON.parse(o.body).action);return new Response(JSON.stringify({sent:1,failed:0,to:'clube@x.t'}))}});
+ await p.locator('#testClubEmail').click(); await sees(p,'Teste enviado para clube@x.t.');
+ await p.locator('#queueAllDues').click(); await p.waitForFunction(()=>window.sent.length===2);
+ assert.deepEqual(await p.evaluate(()=>[sent,S.calls.some(c=>c[0]==='admin_queue_due_reminders')]),[['test','send_pending'],true]); await done(p);
  await browser.close(); console.log('Percursos de entrada de sócios e atletas: PASS');
 })().catch(e=>{console.error(e);process.exit(1)});

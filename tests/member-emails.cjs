@@ -26,12 +26,19 @@ const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
  assert.equal(await val(`select queue_today_birthday_emails('2027-05-10')`),5);assert.equal(await val(`select queue_today_birthday_emails('2027-05-10')`),0);
  assert.equal(await who('birthday'),'s1@x.t s2@x.t s3@x.t s4@x.t s5@x.t');
  assert.equal(await val(`select queue_today_birthday_emails('2027-02-28')`),1);assert.equal(await val(`select queue_today_birthday_emails('2028-02-28')`),0);assert.equal(await val(`select queue_today_birthday_emails('2028-02-29')`),1);
- // Quotas: só nas datas; 5 não tem pagamentos conhecidos, 3, 4 e 9 têm 2027 em dia.
- for(const d of ['2027-01-01','2027-01-14','2027-01-19','2027-02-15'])assert.equal(await val(`select queue_due_reminders($1)`,[d]),0);
- assert.equal(await val(`select queue_due_reminders('2027-01-16')`),2);assert.equal(await who('dues_reminder'),'s1@x.t s2@x.t');assert.equal(await val(`select queue_due_reminders('2027-01-17')`),0);
- // Quem só pagou janeiro é avisado em março, não em janeiro.
- await db.exec(`insert into membership_payments values('${uid(5)}','2027-01-31')`);
- assert.equal(await val(`select queue_due_reminders('2027-01-16',false,'${uid(5)}')`),0);assert.equal(await val(`select queue_due_reminders('2027-03-15',false,'${uid(5)}')`),1);
+ // Quotas: 1 e 2 em atraso (2 só tem 2025 pago); 5 não tem pagamentos conhecidos; 3, 4 e 9 têm 2027 em dia.
+ const due=d=>val(`select queue_due_reminders($1)`,[d]);
+ assert.equal(await due('2026-12-31'),1);assert.equal(await who('dues_reminder'),'s2@x.t');
+ assert.equal(await due('2027-01-01'),1);assert.equal(await who('dues_reminder'),'s1@x.t s2@x.t');
+ for(const d of ['2027-01-02','2027-02-15'])assert.equal(await due(d),0);
+ assert.equal(await due('2027-03-10'),2);assert.equal(await due('2027-09-01'),0);
+ assert.match(await val(`select body from email_queue where recipient_email='s1@x.t' and email_type='dues_reminder' limit 1`),/paga até 31\/12\/2026/);
+ // Um mês pago não conta como o ano inteiro; novo pagamento recomeça a contagem.
+ await db.exec(`insert into membership_payments values('${uid(5)}','2027-01-31'),('${uid(1)}','2027-12-31')`);
+ assert.equal(await due('2027-01-31'),0);assert.equal(await due('2027-02-01'),1);assert.equal(await due('2028-01-01'),5);
+ // Endereço que falha sempre: três tentativas e para.
+ await db.exec(`insert into members(id,full_name,email) values('${uid(10)}','Dez','s10@x.t');insert into membership_payments values('${uid(10)}','2029-12-31')`);
+ for(const [d,n] of [['2030-01-01',1],['2030-01-02',1],['2030-01-03',1],['2030-01-04',0]]){assert.equal(await val(`select queue_due_reminders($1,false,'${uid(10)}')`,[d]),n);await db.exec(`update email_queue set status='failed' where recipient_email='s10@x.t'`)}
  await assert.rejects(db.query('select admin_queue_due_reminders()'),/administradores/);
  assert.equal(await val(`select has_function_privilege('authenticated','queue_due_reminders(date,boolean,uuid)','execute')`),false);
  assert.equal(await val(`select has_function_privilege('anon','admin_queue_due_reminders(uuid)','execute')`),false);

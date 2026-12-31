@@ -1,6 +1,6 @@
 {
   "name": "mini-aguias",
   "private": true,
-  "scripts": {"build": "node scripts/build.cjs", "test": "node tests/access-function.cjs && node tests/access-db.cjs && node tests/access-browser.cjs && node tests/member-archive.cjs && node tests/account-privacy-games.cjs && node tests/masters-db.cjs && node tests/masters-domain.cjs && node tests/masters-browser.cjs"},
+  "scripts": {"build": "node scripts/build.cjs", "test": "node tests/access-function.cjs && node tests/access-db.cjs && node tests/access-browser.cjs && node tests/quotas-browser.cjs && node tests/member-archive.cjs && node tests/account-privacy-games.cjs && node tests/masters-db.cjs && node tests/masters-domain.cjs && node tests/masters-browser.cjs"},
   "devDependencies": {"@electric-sql/pglite": "0.5.15", "playwright": "1.64.1"}
 }
